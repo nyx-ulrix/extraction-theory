@@ -10,8 +10,7 @@ interface Model {
   label: string;
   hours: boolean;
   end: number; // 0 = nothing time based
-  /** Each pour as a band of the water level: from c0 to c1 grams, rising from s to e, then held to the end. */
-  pours: (Span & { g: number; c0: number; c1: number; temp: number | null })[];
+  pours: (Span & { g: number; temp: number | null })[];
   line: [number, number][]; // running total water (t, grams)
   agit: { t: number; text: string }[];
   valve: (Span & { closed: boolean })[] | null;
@@ -59,7 +58,7 @@ function build({ label, brew, phases }: TimelineItem): Model {
     segEnd.set(pours.find((q) => q.n === p.n) ?? p, e);
     const g = p.water_g ?? 0;
     const poured = Math.min(e, s + (p.duration_s ?? 0));
-    m.pours.push({ s, e: poured, g, c0: cum, c1: cum + g, temp: p.temp_c ?? n("temp_c") });
+    m.pours.push({ s, e: poured, g, temp: p.temp_c ?? n("temp_c") });
     m.line.push([s, cum], [poured, (cum += g)]);
   });
   if (timed.length) m.line.push([T, cum]);
@@ -174,17 +173,14 @@ export default function Timeline({ items }: { items: TimelineItem[] }) {
         const base = top + 58;
         return (
           <>
-            {m.pours.map((p, i) => {
-              const pct = p.temp == null ? 50 : Math.round(Math.max(0, Math.min(1, (p.temp - 80) / 20)) * 100);
-              const yy = (g: number) => (base - (g / maxCum) * 54).toFixed(1);
-              const pts = [[x(p.s), yy(p.c0)], [x(p.e), yy(p.c1)], [x(T), yy(p.c1)], [x(T), yy(p.c0)]];
-              return (
-                <polygon key={i} points={pts.map((q) => q.join(",")).join(" ")} stroke="var(--bg)" strokeWidth={1}
-                  style={{ fill: `color-mix(in srgb, var(--series-1) ${pct}%, var(--series-3))` }}>
-                  <title>{`Pour ${i + 1}: ${p.g} g, ${p.c1} g in total${p.temp == null ? "" : `, ${p.temp} °C`}`}</title>
-                </polygon>
-              );
-            })}
+            {/* One filled level under the running total, the line drawn over it. */}
+            {m.line.length > 1 && (
+              <polygon fill="var(--series-1)" fillOpacity={0.75}
+                points={[...m.line, [m.line[m.line.length - 1][0], 0], [m.line[0][0], 0]]
+                  .map(([t, g]) => `${x(t).toFixed(1)},${(base - (g / maxCum) * 54).toFixed(1)}`).join(" ")}>
+                <title>{m.pours.map((p, i) => `Pour ${i + 1}: ${p.g} g${p.temp == null ? "" : `, ${p.temp} °C`}`).join("\n")}</title>
+              </polygon>
+            )}
             {m.line.length > 1 && (
               <polyline fill="none" stroke="var(--text-strong)" strokeWidth={1.5} strokeLinejoin="round"
                 points={m.line.map(([t, g]) => `${x(t).toFixed(1)},${(base - (g / maxCum) * 54).toFixed(1)}`).join(" ")} />
