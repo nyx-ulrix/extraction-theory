@@ -1,4 +1,4 @@
-// Brew timeline: lanes of water, agitation, valve, press, chill and events on one time axis.
+// Brew timeline: water with chill and events over it, then agitation and press, on one time axis.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fmtTime, num, pressTimes, stageToTime } from "../calc.ts";
 import type { MethodDef, Phase, Rec } from "../schema.ts";
@@ -13,7 +13,6 @@ interface Model {
   pours: (Span & { g: number; temp: number | null })[];
   line: [number, number][]; // running total water (t, grams)
   agit: { t: number; text: string }[];
-  valve: (Span & { closed: boolean })[] | null;
   press: Span[];
   steep: Span | null; // cold brew, hours
   chill: (Span & { text: string }) | null;
@@ -26,7 +25,7 @@ function build({ label, brew, phases }: TimelineItem): Model {
   const n = (k: string) => num(brew[k]);
   const pours = phases.filter((p) => p.kind === "pour").sort((a, b) => a.n - b.n);
   const presses = phases.filter((p) => p.kind === "press").sort((a, b) => a.n - b.n);
-  const empty: Model = { label, hours: false, end: 0, pours: [], line: [], agit: [], valve: null, press: [], steep: null, chill: null, events: [] };
+  const empty: Model = { label, hours: false, end: 0, pours: [], line: [], agit: [], press: [], steep: null, chill: null, events: [] };
 
   // Espresso: pre-soak, then hold, then flow (older brews logged one preinfusion time).
   const soak = n("presoak_s");
@@ -73,15 +72,6 @@ function build({ label, brew, phases }: TimelineItem): Model {
     const at: Record<string, number | null | undefined> = { before: s, during: s == null || e == null ? null : (s + e) / 2, after: e, at: p.agitation_at_s };
     const t = p.agitation_timing in at ? at[p.agitation_timing] : s;
     if (isNum(t)) m.agit.push({ t, text: p.agitation + ((p.agitation_count ?? 0) > 1 ? ` x${p.agitation_count}` : "") });
-  }
-
-  // Valve: a blank setting keeps the previous state.
-  if (phases.some((p) => p.valve)) {
-    let state = "";
-    m.valve = timed.map((p) => {
-      state = p.valve || state;
-      return { s: p.start_s!, e: segEnd.get(p)!, closed: state === "closed" };
-    });
   }
 
   m.press = presses.filter((p) => p.start_s != null).map((p) => ({ s: p.start_s!, e: segEnd.get(p)! }));
@@ -169,52 +159,49 @@ export default function Timeline({ items }: { items: TimelineItem[] }) {
     if (m.hours) {
       lane("Steep", 24, (top) => <rect x={x(0)} y={top + 6} width={wd(m.steep!)} height={12} fill="var(--series-2)" />);
     } else {
-      if (m.pours.length) lane("Water", 60, (top) => {
-        const base = top + 58;
-        return (
-          <>
-            {/* One filled level under the running total, the line drawn over it. */}
-            {m.line.length > 1 && (
-              <polygon fill="var(--series-1)" fillOpacity={0.75}
-                points={[...m.line, [m.line[m.line.length - 1][0], 0], [m.line[0][0], 0]]
-                  .map(([t, g]) => `${x(t).toFixed(1)},${(base - (g / maxCum) * 54).toFixed(1)}`).join(" ")}>
-                <title>{m.pours.map((p, i) => `Pour ${i + 1}: ${p.g} g${p.temp == null ? "" : `, ${p.temp} °C`}`).join("\n")}</title>
-              </polygon>
-            )}
-            {m.line.length > 1 && (
-              <polyline fill="none" stroke="var(--text-strong)" strokeWidth={1.5} strokeLinejoin="round"
-                points={m.line.map(([t, g]) => `${x(t).toFixed(1)},${(base - (g / maxCum) * 54).toFixed(1)}`).join(" ")} />
-            )}
-          </>
-        );
-      });
+      // Water, chill and events share one lane, drawn over each other on the same time axis.
+      if (m.pours.length || m.chill || m.events.length) {
+        const h = m.pours.length ? 60 : 30;
+        lane(m.pours.length ? "Water" : "Events", h, (top) => {
+          const base = top + h - 2;
+          const pts = (line: [number, number][]) => line.map(([t, g]) => `${x(t).toFixed(1)},${(base - (g / maxCum) * (h - 6)).toFixed(1)}`).join(" ");
+          const halo = { stroke: "var(--bg)", strokeWidth: 3, paintOrder: "stroke" as const };
+          const c = m.chill;
+          return (
+            <>
+              {m.line.length > 1 && (
+                <polygon fill="var(--series-1)" fillOpacity={0.75} points={pts([...m.line, [m.line[m.line.length - 1][0], 0], [m.line[0][0], 0]])}>
+                  <title>{m.pours.map((p, i) => `Pour ${i + 1}: ${p.g} g${p.temp == null ? "" : `, ${p.temp} °C`}`).join("\n")}</title>
+                </polygon>
+              )}
+              {c && (
+                <>
+                  <rect x={x(c.s)} y={top + 1} width={wd(c, 6)} height={h - 2} fill="var(--info)" fillOpacity={0.25} stroke="var(--info)" strokeDasharray="3 2">
+                    <title>{c.text}</title>
+                  </rect>
+                  <text x={Math.min(x(c.s) + 4, W - PAD_R - 60)} y={top + 9} fontSize={9} dominantBaseline="middle" fill="var(--text-strong)" {...halo}>{c.text}</text>
+                </>
+              )}
+              {m.line.length > 1 && <polyline fill="none" stroke="var(--text-strong)" strokeWidth={1.5} strokeLinejoin="round" points={pts(m.line)} />}
+              {m.events.map((e, i) => (
+                <g key={i}>
+                  <line x1={x(e.t)} x2={x(e.t)} y1={top} y2={top + h} stroke="var(--text-strong)" strokeDasharray={m.pours.length ? "2 2" : undefined} />
+                  <text x={x(e.t) + (x(e.t) > W - PAD_R - 70 ? -4 : 4)} y={top + (i % 2 ? 22 : 10)} fontSize={9}
+                    textAnchor={x(e.t) > W - PAD_R - 70 ? "end" : "start"} dominantBaseline="middle" fill="var(--text)" {...halo}>{e.text}</text>
+                </g>
+              ))}
+            </>
+          );
+        });
+      }
       if (m.agit.length) lane("Agitation", 26, (top) => m.agit.map((a, i) => (
         <g key={i}>
           <rect x={x(a.t) - 3} y={top + 10} width={6} height={6} fill="var(--text-strong)" />
           <text x={x(a.t) + 6} y={top + 13 + (i % 2 ? 7 : -4)} fontSize={9} dominantBaseline="middle" fill="var(--text)">{a.text}</text>
         </g>
       )));
-      if (m.valve) lane("Valve", 18, (top) => m.valve!.map((v, i) => v.closed
-        ? <rect key={i} x={x(v.s)} y={top + 3} width={wd(v)} height={12} fill="var(--text)" fillOpacity={0.35}><title>Valve closed</title></rect>
-        : <line key={i} x1={x(v.s)} x2={x(v.e)} y1={top + 9} y2={top + 9} stroke="var(--text)" strokeDasharray="2 3" />));
       if (m.press.length) lane("Press", 22, (top) => m.press.map((p, i) => (
         <rect key={i} x={x(p.s)} y={top + 4} width={wd(p, 3)} height={14} fill="var(--series-4)" />
-      )));
-      if (m.chill) {
-        const c = m.chill;
-        lane("Chill", 22, (top) => (
-          <>
-            <rect x={x(c.s)} y={top + 4} width={wd(c, 6)} height={14} fill="var(--info)" fillOpacity={0.35} stroke="var(--info)" />
-            <text x={Math.min(x(c.s) + 4, W - PAD_R - 60)} y={top + 11} fontSize={9} dominantBaseline="middle" fill="var(--text-strong)">{c.text}</text>
-          </>
-        ));
-      }
-      if (m.events.length) lane("Events", 30, (top) => m.events.map((e, i) => (
-        <g key={i}>
-          <line x1={x(e.t)} x2={x(e.t)} y1={top + 2} y2={top + 28} stroke="var(--text-strong)" />
-          <text x={x(e.t) + (x(e.t) > W - PAD_R - 70 ? -4 : 4)} y={top + (i % 2 ? 22 : 10)} fontSize={9}
-            textAnchor={x(e.t) > W - PAD_R - 70 ? "end" : "start"} dominantBaseline="middle" fill="var(--text)">{e.text}</text>
-        </g>
       )));
     }
 
