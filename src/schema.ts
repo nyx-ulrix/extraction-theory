@@ -19,13 +19,13 @@ export const TABS = {
   Methods: ["method", "key", "label", "type", "unit", "options", "show_if", "order"],
   Brews: [
     "id", "created", "brew_date", "method", "bean_id", "grinder_id", "grind_setting", "grind_clicks", "grind_um",
-    "dose_g", "water_g", "yield_g", "ratio", "temp_c", "total_s", "water_type", "water_gh_ppm", "water_kh_ppm", "water_tds_ppm", "days_off_roast",
+    "dose_g", "water_g", "yield_g", "ratio", "temp_c", "total_s", "target_end_s", "target_out_g", "water_type", "water_gh_ppm", "water_kh_ppm", "water_tds_ppm", "days_off_roast",
     "tds_pct", "beverage_g", "ey_pct", "rdt", "grinder_rpm",
     "dripper_id", "paper", "drain_at_s",
     "iced", "chill_method", "ice_g", "ice_max", "chill_start", "chill_stop", "final_ratio", "serve", "serve_iced", "serve_water_g", "milk_drink", "milk_g",
     "tasting_notes", ...F_COLS, "taste_balance", "taste_strength", "astringency", "rating", "changed", "notes", "dialed_in",
   ],
-  Phases: ["brew_id", "kind", "n", "start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve", "note"],
+  Phases: ["brew_id", "kind", "n", "start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve", "note", "pour_type"],
   Settings: ["key", "value"],
 } as const;
 export type Tab = keyof typeof TABS;
@@ -309,7 +309,7 @@ export const OPTIONAL_SECTIONS: [string, string][] = [
   ["grind", "Grind"], ["total_s", "Brew time"], ["water_type", "Water used"], ["milk", "Black or milk"], ["dripper", "Dripper and paper"],
   ["pours", "Pour phases"], ["pour_time", "Pour durations"], ["presses", "Press phases"], ["chill", "Chilling (iced drinks)"],
   ["extraction", "TDS and extraction yield"], ["rdt", "RDT and grinder RPM"], ["taste", "Tasting notes"], ["rating", "Rating and what changed"],
-  ["astringency", "Astringency"],
+  ["astringency", "Astringency"], ["target", "Brew targets (end time, output)"],
 ];
 
 /** Whether an optional variable shows: never for I have a life, always when pretentious, as ticked for snobs. */
@@ -326,6 +326,8 @@ export const STARTS: Record<string, { dose?: number; liquid?: number; ratio?: nu
   moka: { dose: 15, temp: 70 },
 };
 
+/** How the water goes in, per pour: pattern or speed. Any other can be typed. */
+export const POUR_TYPES = ["Centre", "Spiral", "Circles", "Edge", "Pulse", "Drip assist", "Fast", "Slow", "Melodrip"];
 export const AGITATIONS = ["None", "Swirl", "Stir", "Rao spin", "Tap"];
 export const AGITATION_TIMING = [
   ["before", "Before pour"],
@@ -365,8 +367,10 @@ export interface Phase {
   agitation_count: number | null;
   valve: "open" | "closed" | "";
   note: string;
+  /** Pours only: centre, spiral, drip assist, fast, slow... Empty = not noted. */
+  pour_type: string;
 }
 export const newPhase = (kind: Phase["kind"], n: number): Phase => ({
   kind, n, start_s: null, water_g: null, temp_c: null, duration_s: null,
-  agitation: "None", agitation_timing: "after", agitation_at_s: null, agitation_count: null, valve: "", note: "",
+  agitation: "None", agitation_timing: "after", agitation_at_s: null, agitation_count: null, valve: "", note: "", pour_type: "",
 });

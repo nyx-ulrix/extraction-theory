@@ -10,7 +10,7 @@ const BEAN_KEYS = [
   "name", "product", "roastery", "origin", "farm", "altitude_low_m", "altitude_high_m",
   "variety", "process", "roast_level", "roast_date", "roaster_notes", "flavour",
 ];
-const PHASE_KEYS = ["kind", "n", "start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve", "note"];
+const PHASE_KEYS = ["kind", "n", "start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve", "note", "pour_type"];
 // Never in a shared recipe: identity, the coffee, and anything about one cup.
 const NOT_SHARED = new Set(["id", "created", "brew_date", "bean_id", "grinder_id", "dripper_id", "days_off_roast", "grind_clicks", "import_key"]);
 
@@ -62,7 +62,7 @@ const SHORT: Record<string, string> = {
 const LONG = Object.fromEntries(Object.entries(SHORT).map(([k, v]) => [v, k]));
 const rename = (o: unknown, map: Record<string, string>) =>
   o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [map[k] ?? k, v])) : {};
-const TUPLE = ["start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve"];
+const TUPLE = ["start_s", "water_g", "temp_c", "duration_s", "agitation", "agitation_timing", "agitation_at_s", "agitation_count", "valve", "pour_type"]; // append only: old codes are read by position
 const toTuple = (p: Phase) => {
   const t = TUPLE.map((k) => { const v = p[k as keyof Phase]; return v === "" || v === "None" || (k === "agitation_timing" && v === "after") ? null : v ?? null; });
   while (t.length && t[t.length - 1] == null) t.pop();

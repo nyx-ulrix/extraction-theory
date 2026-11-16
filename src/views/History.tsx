@@ -67,6 +67,7 @@ function phaseText(p: Phase): string {
     p.temp_c != null && `${p.temp_c} °C`,
     p.duration_s != null && `for ${fmtTime(p.duration_s)}`,
     p.agitation && p.agitation !== "None" && `${p.agitation}${p.agitation_count ? ` x${p.agitation_count}` : ""} ${timing}`.trim(),
+    p.pour_type && `${p.pour_type.toLowerCase()} pour`,
     p.valve && `valve ${p.valve}`,
     p.note,
   ].filter(Boolean).join(", ");
@@ -101,6 +102,8 @@ function params(b: Rec, db: Db, m: MethodDef): P[] {
     ["Recipe", "Ratio", ratioOf(b, m)],
     ["Recipe", m.tempLabel, n(b.temp_c, "°C")],
     ["Recipe", m.time === "shot" ? "Shot time" : "Total time", t(b.total_s)],
+    ["Recipe", "Target end time", t(b.target_end_s)],
+    ["Recipe", "Target output", n(b.target_out_g, "g")],
     ["Recipe", "Water used", str(b.water_type)],
     ["Recipe", "Served as", served(b)],
     ["Recipe", "Water added", n(b.serve_water_g, "g")],

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, MagicWand, Plus, Trash } from "@phosphor-icons/reac
 import { fromTargets, num, parsePattern, planPours, toTargets, type Num } from "../../calc.ts";
 import { useApp } from "../../ctx.ts";
 import { kp, type Draft, type DPhase, type Up } from "../../brew.ts";
-import { AGITATION_TIMING, AGITATIONS, newPhase, shows, type Phase } from "../../schema.ts";
+import { AGITATION_TIMING, AGITATIONS, newPhase, POUR_TYPES, shows, type Phase } from "../../schema.ts";
 import { IconButton, NumField, Section, Segmented, SelectField, TextField, TimeField } from "../../ui.tsx";
 import Readout from "./Readout.tsx";
 
@@ -121,6 +121,8 @@ export default function Pours({ d, up, total, hybrid }: { d: Draft; up: Up; tota
               label="Temp" unit="°C" value={p.temp_c} placeholder={brewTemp != null ? String(brewTemp) : "Brew temp"}
               onChange={(v) => edit(i, { temp_c: v })}
             />
+            <SelectField label="Pour type" value={p.pour_type} options={POUR_TYPES} other placeholder="Not noted"
+              onChange={(v) => edit(i, { pour_type: v })} />
             {durations && <TimeField label="Pour time" value={p.duration_s} hint="How long the pour took" onChange={(v) => edit(i, { duration_s: v })} />}
             {!basic && <SelectField label="Agitation" value={p.agitation} options={AGITATIONS} other onChange={(v) => edit(i, { agitation: v || "None" })} />}
             {!basic && p.agitation !== "None" && (

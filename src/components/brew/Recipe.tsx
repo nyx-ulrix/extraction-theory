@@ -98,6 +98,15 @@ export default function Recipe({ d, up, m, err }: { d: Draft; up: Up; m: MethodD
         {body}
         {temp}
         {showTime && time}
+        {/* What you're aiming for, beside what happened: finish by a time, or stop at a drink weight. */}
+        {m.pours && (basic || shows(st, "target")) && (
+          <>
+            <TimeField label="Target end time" value={num(f.target_end_s)} hint="When the brew should finish"
+              onChange={(v) => up(withF({ target_end_s: v }))} />
+            <NumField label="Target output" unit="g" min={0} value={num(f.target_out_g)} hint="Drink weight to stop at"
+              onChange={(v) => up(withF({ target_out_g: v }))} />
+          </>
+        )}
       </div>
       {shows(st, "extraction") && (
         <div className="grid-3">

@@ -56,6 +56,7 @@ const toPhase = (r: Rec): Phase => ({
   agitation_at_s: num(r.agitation_at_s),
   agitation_count: num(r.agitation_count),
   valve: r.valve === "open" || r.valve === "closed" ? r.valve : "",
+  pour_type: str(r.pour_type),
   note: str(r.note),
 });
 

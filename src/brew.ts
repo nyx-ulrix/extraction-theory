@@ -306,6 +306,8 @@ export function buildRecord(d: Draft, db: Db, m: MethodDef, template: AxisDef[])
     total_s: m.time === "derived"
       ? pressTimes(presses.map((p) => ({ start: p.start_s, duration: p.duration_s }))).total
       : m.time === "none" ? null : n("total_s"),
+    target_end_s: m.pours ? n("target_end_s") : null,
+    target_out_g: m.pours ? n("target_out_g") : null,
     water_type: s("water_type"),
     water_gh_ppm: n("water_gh_ppm"),
     water_kh_ppm: n("water_kh_ppm"),
