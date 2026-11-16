@@ -10,7 +10,8 @@ interface Model {
   label: string;
   hours: boolean;
   end: number; // 0 = nothing time based
-  pours: (Span & { g: number; temp: number | null })[];
+  /** Each pour as a band of the water level: from c0 to c1 grams, rising from s to e, then held to the end. */
+  pours: (Span & { g: number; c0: number; c1: number; temp: number | null })[];
   line: [number, number][]; // running total water (t, grams)
   agit: { t: number; text: string }[];
   valve: (Span & { closed: boolean })[] | null;
@@ -44,8 +45,10 @@ function build({ label, brew, phases }: TimelineItem): Model {
   }
   const T = total ?? Math.max(...known);
 
-  // Water: each pour lasts its logged duration, else until the next pour starts, or the end.
-  const timed = pours.filter((p) => p.start_s != null).sort((a, b) => a.start_s! - b.start_s!);
+  // Water: a bloom with no start time starts at 0, so it still shows. Each pour's phase lasts its logged
+  // duration, else until the next pour starts, or the end; the water it adds stays in the level to the end.
+  const timed = pours.map((p, i) => (i === 0 && p.start_s == null && p.water_g != null ? { ...p, start_s: 0 } : p))
+    .filter((p) => p.start_s != null).sort((a, b) => a.start_s! - b.start_s!);
   const segEnd = new Map<Phase, number>();
   const m: Model = { ...empty, end: T };
   let cum = 0;
@@ -53,10 +56,11 @@ function build({ label, brew, phases }: TimelineItem): Model {
   timed.forEach((p, i) => {
     const s = p.start_s!;
     const e = p.duration_s != null ? s + p.duration_s : Math.max(s, timed[i + 1]?.start_s ?? T);
-    segEnd.set(p, e);
+    segEnd.set(pours.find((q) => q.n === p.n) ?? p, e);
     const g = p.water_g ?? 0;
-    m.pours.push({ s, e, g, temp: p.temp_c ?? n("temp_c") });
-    m.line.push([s, cum], [Math.min(e, s + (p.duration_s ?? 0)), (cum += g)]);
+    const poured = Math.min(e, s + (p.duration_s ?? 0));
+    m.pours.push({ s, e: poured, g, c0: cum, c1: cum + g, temp: p.temp_c ?? n("temp_c") });
+    m.line.push([s, cum], [poured, (cum += g)]);
   });
   if (timed.length) m.line.push([T, cum]);
   else m.line = [];
@@ -128,7 +132,6 @@ export default function Timeline({ items }: { items: TimelineItem[] }) {
 
   // Shared scale per unit so a compare reads on the same axis.
   const maxEnd = (hours: boolean) => Math.max(1, ...models.filter((m) => m.hours === hours).map((m) => m.end));
-  const maxG = Math.max(1, ...models.flatMap((m) => m.pours.map((p) => p.g)));
   const maxCum = Math.max(1, ...models.flatMap((m) => m.line.map(([, g]) => g)));
   const plotW = W - LABEL_W - PAD_R;
 
@@ -173,12 +176,13 @@ export default function Timeline({ items }: { items: TimelineItem[] }) {
           <>
             {m.pours.map((p, i) => {
               const pct = p.temp == null ? 50 : Math.round(Math.max(0, Math.min(1, (p.temp - 80) / 20)) * 100);
-              const h = (p.g / maxG) * 44;
+              const yy = (g: number) => (base - (g / maxCum) * 54).toFixed(1);
+              const pts = [[x(p.s), yy(p.c0)], [x(p.e), yy(p.c1)], [x(T), yy(p.c1)], [x(T), yy(p.c0)]];
               return (
-                <rect key={i} x={x(p.s)} y={base - h} width={wd(p)} height={h} stroke="var(--bg)" strokeWidth={1}
+                <polygon key={i} points={pts.map((q) => q.join(",")).join(" ")} stroke="var(--bg)" strokeWidth={1}
                   style={{ fill: `color-mix(in srgb, var(--series-1) ${pct}%, var(--series-3))` }}>
-                  <title>{`Pour ${i + 1}: ${p.g} g${p.temp == null ? "" : `, ${p.temp} °C`}`}</title>
-                </rect>
+                  <title>{`Pour ${i + 1}: ${p.g} g, ${p.c1} g in total${p.temp == null ? "" : `, ${p.temp} °C`}`}</title>
+                </polygon>
               );
             })}
             {m.line.length > 1 && (
