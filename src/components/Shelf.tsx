@@ -8,6 +8,7 @@ import type { Rec } from "../schema.ts";
 import { Marquee, Segmented, SelectField } from "../ui.tsx";
 import { shapePath, sharp, type Pt } from "./shape.ts";
 import Fingerprint, { InkShape } from "./Fingerprint.tsx";
+import Aura from "./Aura.tsx";
 import { useGrow } from "./grow.ts";
 import { str, when } from "../views/History.tsx";
 import { ink } from "../palette.ts";
@@ -161,7 +162,9 @@ export default function Shelf({ beans, storageKey, empty }: { beans: Rec[]; stor
                 {isFinished(bean.finished) && (
                   <span className="card-badge" title="Bag finished"><CheckCircle size={18} weight="fill" aria-hidden /><span className="sr-only">Finished</span></span>
                 )}
-                {db.settings.card_art === "blob" ? (
+                {db.settings.card_art === "aura" ? (
+                  <span className="card-blob"><Aura axes={fl.axes} layers={fl.layers} trace={fl.trace} size={200} /></span>
+                ) : db.settings.card_art === "blob" ? (
                   <span className="card-blob"><Fingerprint axes={fl.axes} layers={fl.layers} size={200} /></span>
                 ) : (
                   <MiniRadar axes={fl.axes} layers={fl.layers} rounded={db.settings.card_shape === "rounded"} grid={db.settings.card_grid} />

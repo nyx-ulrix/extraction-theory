@@ -1,6 +1,6 @@
 // Share a coffee and a recommended recipe as a link (and so a QR code). Everything rides in the URL's
 // #fragment, which browsers never send to a server: deflated JSON in base64url. Nothing is stored online.
-import { cleanAxes, cleanLayers, defuse, num, profile, toSerial } from "./calc.ts";
+import { cleanAxes, cleanLayers, cleanTrace, defuse, num, profile, toSerial } from "./calc.ts";
 import { str, toRecipe, editDraft } from "./brew.ts";
 import { methodDefs, newPhase, TABS, type Phase, type Rec, type Recipe } from "./schema.ts";
 import type { Db } from "./store.ts";
@@ -69,12 +69,15 @@ const toTuple = (p: Phase) => {
   return t;
 };
 const fromTuple = (t: unknown) => (Array.isArray(t) ? Object.fromEntries(TUPLE.map((k, i) => [k, t[i] ?? null])) : {});
-type Chart = { axes: { key: string; label: string; color: string; shared?: boolean }[]; layers: { note: string; color: string; v: Record<string, number> }[] };
+type Chart = { axes: { key: string; label: string; color: string; shared?: boolean }[]; layers: { note: string; color: string; v: Record<string, number> }[]; trace?: unknown };
 function packFlavour(cell: unknown): unknown {
   try {
     const o = JSON.parse(str(cell)) as Chart;
     const c = (h: string) => h.replace(/^#/, "");
-    return [o.axes.map((a) => [a.key, a.label, c(a.color), a.shared ? 1 : 0]), o.layers.map((l) => [l.note, c(l.color), o.axes.map((a) => Math.round((l.v[a.key] ?? 0) * 10) / 10)])];
+    const tr = cleanTrace(o.trace);
+    const packed = [o.axes.map((a) => [a.key, a.label, c(a.color), a.shared ? 1 : 0]), o.layers.map((l) => [l.note, c(l.color), o.axes.map((a) => Math.round((l.v[a.key] ?? 0) * 10) / 10)])];
+    // The Aura's trace rides along as one flat list: each sip's timing and intensity, aftertaste, funkiness, seed.
+    return tr ? [...packed, [...tr.sips.flatMap((s) => [s.t, s.v]), tr.after, tr.funk, tr.seed]] : packed;
   } catch { return undefined; }
 }
 function unpackFlavour(x: unknown): string | undefined {
@@ -86,7 +89,9 @@ function unpackFlavour(x: unknown): string | undefined {
     note: str(l[0]).slice(0, 40), color: c(l[1]).slice(0, 7),
     v: Object.fromEntries(axes.map((a, i) => [a.key, Number((Array.isArray(l[2]) ? l[2] : [])[i]) || 0])),
   }));
-  return JSON.stringify({ axes, layers });
+  const t = Array.isArray(x[2]) ? (x[2] as unknown[]).map(Number) : [];
+  const trace = cleanTrace({ sips: [0, 1, 2].map((i) => ({ t: t[i * 2], v: t[i * 2 + 1] })), after: t[6], funk: t[7], seed: t[8] });
+  return JSON.stringify({ axes, layers, ...(trace ? { trace } : {}) });
 }
 
 const layerNotes = (flavour: unknown) => {
@@ -174,7 +179,8 @@ export function beanRow(b: Rec, axesFallback: Parameters<typeof cleanAxes>[0], i
     const o = JSON.parse(str(b.flavour));
     const axes = cleanAxes(o?.axes ?? axesFallback);
     const layers = cleanLayers(o?.layers ?? [], axes);
-    row.flavour = JSON.stringify({ axes, layers });
+    const trace = cleanTrace(o?.trace);
+    row.flavour = JSON.stringify({ axes, layers, ...(trace ? { trace } : {}) });
     for (const [k, v] of Object.entries(profile(layers, axes))) row[`f_${k}`] = v;
   } catch {
     delete row.flavour;

@@ -104,6 +104,16 @@ assert.equal(fl.axes.length, 3);
 assert.deepEqual(fl.layers[0].v, { juicy: 8, tea_like: 0, clean: 3 });
 assert.deepEqual(c.parseFlavour("not json", ax), { axes: ax, layers: [] });
 
+// Trace: a flat trace is dropped, a real one survives a round trip, sips keep their order, and it bends the Aura
+assert.equal(c.cleanTrace(c.DEFAULT_TRACE), undefined);
+const tr = { sips: [{ t: 0, v: 1 }, { t: 0.2, v: 0 }, { t: 0.1, v: 2 }], after: 1, funk: 0, seed: 7 };
+const ct = c.cleanTrace(tr)!;
+assert.deepEqual(ct.sips, [{ t: 0, v: 1 }, { t: 0.2, v: 0 }, { t: 0.2, v: 1 }]);
+assert.deepEqual(c.parseFlavour(JSON.stringify({ axes: custom, layers: [], trace: tr }), ax).trace, ct);
+assert.equal(c.traceBend(1, undefined), 1);
+assert.ok(c.traceBend(c.sipAngle(0), ct) > c.traceBend(c.sipAngle(0.5), ct), "a strong hot sip pulls the upper left out");
+assert.ok(c.traceBend(Math.PI, ct) > 1.3, "aftertaste pulls the base down");
+
 // Aeropress press phases
 assert.deepEqual(c.pressTimes([{ start: 90, duration: 20 }, { start: 120, duration: 15 }]), { steep: 90, total: 135 });
 

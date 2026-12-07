@@ -6,6 +6,7 @@ import {
 import { DEFAULT_AXES, cleanAxes, parsePattern, type DialType, type Layer } from "../calc.ts";
 import Radar from "../components/Radar.tsx";
 import Fingerprint from "../components/Fingerprint.tsx";
+import Aura from "../components/Aura.tsx";
 import { PROVIDERS, getKey, isRemembered, setKey, type Provider } from "../ai.ts";
 import { SETTINGS_FORM, keepForm, readForm, useApp } from "../ctx.ts";
 import { signOut } from "../google.ts";
@@ -174,13 +175,15 @@ function ChartStyle({ s, patch }: { s: S; patch: Patch }) {
     <Section title="Chart style">
       <h3 className="label">Home and Library cards</h3>
       <div className="grid-3">
-        <Segmented full label="Art" value={s.card_art} onChange={(card_art) => patch({ card_art })} options={[["radar", "Spider"], ["blob", "Blob"]]} />
+        {/* Three views need the whole row on narrow screens. */}
+        <div style={{ gridColumn: "1 / -1" }}><Segmented full label="Art" value={s.card_art} onChange={(card_art) => patch({ card_art })} options={[["radar", "Spider"], ["blob", "Blob"], ["aura", "Aura"]]} /></div>
         <Segmented full label="Shape" value={s.card_shape} onChange={(card_shape) => patch({ card_shape })} options={SHAPES} />
         <Segmented full label="Chart lines" value={s.card_grid ? "show" : "hide"} onChange={(v) => patch({ card_grid: v === "show" })} options={LINES} />
       </div>
       <h3 className="label">Coffee pages</h3>
       <div className="grid-3">
-        <Segmented full label="Chart" value={s.page_art} onChange={(page_art) => patch({ page_art })} options={[["radar", "Spider"], ["blob", "Blob"]]} />
+        {/* Three views need the whole row on narrow screens. */}
+        <div style={{ gridColumn: "1 / -1" }}><Segmented full label="Chart" value={s.page_art} onChange={(page_art) => patch({ page_art })} options={[["radar", "Spider"], ["blob", "Blob"], ["aura", "Aura"]]} /></div>
         <Segmented full label="Shape" value={s.page_shape} onChange={(page_shape) => patch({ page_shape })} options={SHAPES} />
         <Segmented full label="Chart lines" value={s.page_grid ? "show" : "hide"} onChange={(v) => patch({ page_grid: v === "show" })} options={LINES} />
       </div>
@@ -196,6 +199,8 @@ function ChartStyle({ s, patch }: { s: S; patch: Patch }) {
         <div style={{ display: "grid", placeItems: "center" }}>
           <Fingerprint axes={DEFAULT_AXES} layers={SAMPLE} size={140} />
           <span className="meta">Blob card art</span>
+          <Aura axes={DEFAULT_AXES} layers={SAMPLE} size={140} />
+          <span className="meta">Aura card art</span>
         </div>
       </div>
     </Section>

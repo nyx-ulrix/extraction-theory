@@ -4,10 +4,11 @@ import { dialedMethods } from "../group.ts";
 import Radar from "../components/Radar.tsx";
 import NoteChips from "../components/NoteChips.tsx";
 import Fingerprint from "../components/Fingerprint.tsx";
+import Aura from "../components/Aura.tsx";
 import Shelf from "../components/Shelf.tsx";
 import ExportChart from "../components/ExportChart.tsx";
 import { BagToggle, BrewList } from "./History.tsx";
-import { DEFAULT_AXES, axisKey, clamp10, cleanAxes, cleanLayers, fromSerial, num, parseFlavour, profile, toSerial, type AxisDef, type Flavour } from "../calc.ts";
+import { DEFAULT_AXES, axisKey, clamp10, cleanAxes, cleanLayers, cleanTrace, fromSerial, num, parseFlavour, profile, toSerial, type AxisDef, type Flavour } from "../calc.ts";
 import { BEAN_FORM, keepForm, readForm, useApp } from "../ctx.ts";
 import { PROCESSES, ROAST_LEVELS, frozenOn, methodDefs, type Cell, type Rec } from "../schema.ts";
 import { deleteBean, newId, saveBean, saveSettings } from "../store.ts";
@@ -145,7 +146,7 @@ function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: ()
       id: str(bean.id) || newId(),
       created: bean.created ?? toSerial(new Date()),
       name,
-      flavour: JSON.stringify({ axes, layers }),
+      flavour: JSON.stringify({ axes, layers, ...(cleanTrace(flav.trace) ? { trace: cleanTrace(flav.trace) } : {}) }),
       ...Object.fromEntries(axes.map((a) => [`f_${a.key}`, prof[a.key] ?? 0])),
     };
     if (!(await update((d) => saveBean(d, rec), "Bean saved"))) return;
@@ -378,16 +379,19 @@ function PageArt({ fl, title, extra }: { fl: Flavour; title: string; extra?: Rea
   const set = (p: Partial<typeof s>) => { if (!busy) update((d) => saveSettings(d, { ...d.settings, ...p })); };
   return (
     <div className="stack">
-      {art === "blob" ? (
+      {art !== "radar" ? (
         <>
           <div style={{ display: "grid", placeItems: "center" }} role="img" aria-label={title}>
-            <Fingerprint axes={fl.axes} layers={shown} size={280} dense />
+            {art === "aura"
+              ? <Aura axes={fl.axes} layers={shown} trace={fl.trace} size={320} />
+              : <Fingerprint axes={fl.axes} layers={shown} size={280} dense />}
           </div>
           <NoteChips layers={fl.layers} active={solo} onTap={setSolo} end={extra} />
         </>
       ) : <Radar axes={fl.axes} layers={fl.layers} size={360} title={title} rounded={s.page_shape === "rounded"} grid={s.page_grid} pitch={2.3} legendEnd={extra} />}
       <div className="grid-3">
-        <Segmented full disabled={busy} label="Chart view" value={art} options={[["radar", "Spider"], ["blob", "Blob"]]} onChange={(page_art) => set({ page_art })} />
+        {/* Three views need the whole row on narrow screens. */}
+        <div style={{ gridColumn: "1 / -1" }}><Segmented full disabled={busy} label="Chart view" value={art} options={[["radar", "Spider"], ["blob", "Blob"], ["aura", "Aura"]]} onChange={(page_art) => set({ page_art })} /></div>
         {art === "radar" && <>
           <Segmented full disabled={busy} label="Shape" value={s.page_shape} options={[["sharp", "Sharp"], ["rounded", "Rounded"]]} onChange={(page_shape) => set({ page_shape })} />
           <Segmented full disabled={busy} label="Chart lines" value={s.page_grid ? "show" : "hide"} options={[["show", "Show"], ["hide", "Hide"]]} onChange={(v) => set({ page_grid: v === "show" })} />

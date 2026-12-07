@@ -209,10 +209,10 @@ export interface Settings {
   pretentious_lock: number;
   /** Saved recipes: a method and its recipe (no coffee, date or verdict), loaded into the brew form by name. */
   recipes: Recipe[];
-  /** Art on Home and Library cards: the spider chart, or the blob (fingerprint shapes only). */
-  card_art: "radar" | "blob";
+  /** Art on Home and Library cards: the spider chart, the blob (fingerprint shapes only) or the aura (Caffalyst style). */
+  card_art: "radar" | "blob" | "aura";
   /** Chart on a coffee's own page, chosen apart from the card art. */
-  page_art: "radar" | "blob";
+  page_art: "radar" | "blob" | "aura";
 }
 export const DEFAULT_SETTINGS: Settings = {
   pour_style: "per_pour",

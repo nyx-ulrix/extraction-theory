@@ -277,13 +277,54 @@ export function profile(layers: Layer[], axes: AxisDef[]): Values {
   return v;
 }
 
-/** Stored radar cell: the axes used plus every note layer. */
-export interface Flavour { axes: AxisDef[]; layers: Layer[] }
+/**
+ * How the cup changes as it cools (Caffalyst's trace): three sips, each with a timing (0 hot to 1 cool) and an
+ * intensity (0 to 1), plus aftertaste and funkiness (0 to 1) and the seed that places the funk. It bends the Aura outline.
+ */
+export interface Trace { sips: { t: number; v: number }[]; after: number; funk: number; seed: number }
+export const DEFAULT_TRACE: Trace = { sips: [{ t: 0, v: 0 }, { t: 0.5, v: 0 }, { t: 1, v: 0 }], after: 0, funk: 0, seed: 1 };
+const unit = (n: unknown) => Math.round(Math.max(0, Math.min(1, num(n) ?? 0)) * 100) / 100;
+/** A stored or decoded trace, or undefined when it is missing or does nothing (so old cells stay as they were). */
+export function cleanTrace(raw: unknown): Trace | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const o = raw as Record<string, unknown>;
+  const list = Array.isArray(o.sips) ? o.sips.slice(0, 3) : [];
+  if (list.length !== 3) return undefined;
+  let last = 0;
+  const sips = list.map((x, i) => {
+    const r = (x ?? {}) as Record<string, unknown>;
+    const t = i === 0 ? unit(r.t) : Math.max(last, unit(r.t));
+    last = t;
+    return { t, v: unit(r.v) };
+  });
+  const tr = { sips, after: unit(o.after), funk: unit(o.funk), seed: Math.max(0, Math.min(9999, Math.round(num(o.seed) ?? 1))) };
+  return tr.after || tr.funk || sips.some((x) => x.v) ? tr : undefined;
+}
+
+/** Where a sip pulls the outline: First sip upper left (t 0), Mid sip upper right (t 0.5), Last sip at the bottom (t 1). */
+export const sipAngle = (t: number) => ((300 + 240 * t) % 360) * (Math.PI / 180);
+const lobe = (d: number, p: number) => Math.max(0, Math.cos(Math.atan2(Math.sin(d), Math.cos(d)))) ** p;
+/** Radius factor (1 = untouched) of the Aura edge at angle `a` (radians, clockwise from the top). */
+export function traceBend(a: number, tr?: Trace): number {
+  if (!tr) return 1;
+  let k = 1;
+  for (const s of tr.sips) k += s.v * 0.32 * lobe(a - sipAngle(s.t), 2);
+  k += tr.after * 0.35 * lobe(a - Math.PI, 4); // aftertaste pulls the base down
+  if (tr.funk) {
+    const ph = [1, 2, 3].map((i) => ((tr.seed * 9301 * i + 49297) % 233280) / 233280 * Math.PI * 2);
+    k += tr.funk * 0.3 * (Math.sin(5 * a + ph[0]) + 0.6 * Math.sin(3 * a + ph[1]) + 0.4 * Math.sin(7 * a + ph[2])) / 2;
+  }
+  return Math.max(0.35, k);
+}
+
+/** Stored radar cell: the axes used, every note layer, and an optional trace for the Aura. */
+export interface Flavour { axes: AxisDef[]; layers: Layer[]; trace?: Trace }
 export function parseFlavour(cell: unknown, fallback: AxisDef[]): Flavour {
   try {
     const o = JSON.parse(String(cell ?? ""));
     const axes = o?.axes ? cleanAxes(o.axes) : fallback;
-    return { axes, layers: cleanLayers(o?.layers ?? [], axes) };
+    const trace = cleanTrace(o?.trace);
+    return { axes, layers: cleanLayers(o?.layers ?? [], axes), ...(trace ? { trace } : {}) };
   } catch {
     return { axes: fallback, layers: [] };
   }

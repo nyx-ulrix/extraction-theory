@@ -90,8 +90,8 @@ function parseSettings(rows: Rec[]): Settings {
     if (!seen.has(`${p}_shape`) || !["sharp", "rounded"].includes(s[`${p}_shape`])) s[`${p}_shape`] = s.radar_shape;
     if (!seen.has(`${p}_grid`)) s[`${p}_grid`] = s.radar_grid;
   }
-  if (!["radar", "blob"].includes(s.card_art)) s.card_art = DEFAULT_SETTINGS.card_art;
-  if (!["radar", "blob"].includes(s.page_art)) s.page_art = DEFAULT_SETTINGS.page_art;
+  if (!["radar", "blob", "aura"].includes(s.card_art)) s.card_art = DEFAULT_SETTINGS.card_art;
+  if (!["radar", "blob", "aura"].includes(s.page_art)) s.page_art = DEFAULT_SETTINGS.page_art;
   if (!s.layout || typeof s.layout !== "object" || Array.isArray(s.layout)) s.layout = {};
   s.my_grinders = s.my_grinders.filter((x) => typeof x === "string" && x);
   s.my_papers = s.my_papers.filter((x) => typeof x === "string" && x);

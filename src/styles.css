@@ -171,7 +171,8 @@ input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
 /* Tasting notes: one input per note */
 .note-chips { justify-content: center; }
 .note-chips .chip { min-height: 44px; }
-.note-chips .note-draft { width: 16ch; min-height: 44px; }
+.axis-slider { display: grid; gap: 4px; font-size: 14px; }
+.axis-slider input[type="range"] { width: 100%; min-height: 32px; }
 .note-row { display: flex; gap: 8px; align-items: center; }
 .note-row > .input { flex: 1; min-width: 0; }
 

@@ -1,12 +1,15 @@
-// Tasting notes text plus the editable radar: one layer per note, optional per-coffee axes.
-// The user sets every value by dragging. An AI bag fill (Beans) may hand in a starting chart and colours.
+// Tasting notes plus the editable radar, in three steps like Caffalyst's cup log: Notes (one layer each),
+// Cup (sliders for the cup-wide axes every note shares), Shape (sliders per note). The chart above is the live
+// preview and its points still drag. An AI bag fill (Beans) may hand in a starting chart and colours.
 import { useEffect, useRef, useState } from "react";
-import { PencilSimple, Plus, Trash } from "@phosphor-icons/react";
-import { cleanLayers, splitNotes, type AxisDef, type Flavour, type Layer, type Values } from "../calc.ts";
-import { noteColour } from "../palette.ts";
+import { ArrowRight, PencilSimple, Plus, Shuffle, Trash } from "@phosphor-icons/react";
+import { DEFAULT_TRACE, cleanLayers, splitNotes, type AxisDef, type Flavour, type Layer, type Trace, type Values } from "../calc.ts";
+import { ink, noteColour } from "../palette.ts";
 import { useApp } from "../ctx.ts";
-import { IconButton } from "../ui.tsx";
+import { Button, IconButton, Segmented } from "../ui.tsx";
 import AxesEditor from "./AxesEditor.tsx";
+import Aura from "./Aura.tsx";
+import SipTrace from "./SipTrace.tsx";
 import ColourPicker from "./ColourPicker.tsx";
 import NoteChips from "./NoteChips.tsx";
 import Radar from "./Radar.tsx";
@@ -31,118 +34,178 @@ export function syncLayers(text: string, layers: Layer[], axes: AxisDef[]): Laye
   return splitNotes(text).reduce<Layer[]>((acc, n) => [...acc, have.get(low(n)) ?? starter(n, axes, acc[0] ?? layers[0])], []);
 }
 
+type Step = "notes" | "cup" | "shape" | "trace";
+const STEPS: [Step, string][] = [["notes", "1 Notes"], ["cup", "2 Cup"], ["shape", "3 Shape"], ["trace", "4 Trace"]];
+const NEXT: Partial<Record<Step, [Step, string]>> = { notes: ["cup", "Set the cup"], cup: ["shape", "Shape each note"], shape: ["trace", "Trace the sip"] };
+// Caffalyst's words for the two trace sliders.
+const word = (v: number, w: string[]) => w[v < 0.25 ? 0 : v < 0.6 ? 1 : v < 0.85 ? 2 : 3];
+const AFTER = ["Short", "Present", "Lingering", "Endless"];
+const FUNK = ["Tame", "Playful", "Funky", "Feral"];
+
+/** One axis as a 0 to 10 slider in half steps, tinted with the axis colour. Native range: arrows, Home, End, PageUp/Down. */
+function AxisSlider({ axis, value, onChange, disabled }: { axis: AxisDef; value: number; onChange: (v: number) => void; disabled?: boolean }) {
+  return (
+    <label className="axis-slider">
+      <span className="row" style={{ justifyContent: "space-between" }}>
+        <span className="row" style={{ gap: 6 }}><span className="swatch" style={{ background: ink(axis.color) }} />{axis.label}</span>
+        <span className="num muted">{value}</span>
+      </span>
+      <input type="range" min={0} max={10} step={0.5} value={value} disabled={disabled} aria-label={axis.label}
+        style={{ accentColor: ink(axis.color) }} onChange={(e) => onChange(Number(e.target.value))} />
+    </label>
+  );
+}
+
 export default function FlavourEditor({ notes, onNotes, value, onChange, template, label = "Tasting notes", start }: {
   notes: string; onNotes: (s: string) => void;
   value: Flavour; onChange: (f: Flavour) => void;
   template: AxisDef[];
   label?: string;
-  /** Opened from the coffee page's chart: "add" opens a new note ready to type, "edit" picks the first note. */
+  /** Opened from the coffee page's chart: "add" opens the Notes step ready to type, "edit" the Shape step on the first note. */
   start?: "add" | "edit";
 }) {
   const { notify } = useApp();
   const [editAxes, setEditAxes] = useState(false);
-  const [sel, setSel] = useState<number | null>(null);
   const { axes, layers } = value;
+  const [step, setStep] = useState<Step>(start === "edit" && layers.length ? "shape" : "notes");
+  const [sel, setSel] = useState<number | null>(start === "edit" && layers.length ? 0 : null);
   const cur = sel != null ? layers[sel] : undefined;
+  const shared = axes.filter((a) => a.shared);
+  const own = axes.filter((a) => !a.shared);
 
-  // The first layer to appear is selected, so its drag handles show straight away.
-  const hadLayers = useRef(layers.length > 0);
-  useEffect(() => {
-    if (!hadLayers.current && layers.length) setSel(0);
-    hadLayers.current = layers.length > 0;
-  }, [layers.length]);
-
-  const setLayers = (next: Layer[]) => onChange({ axes, layers: next });
+  const setLayers = (next: Layer[]) => onChange({ ...value, layers: next });
   const setAxes = (next: AxisDef[]) => {
     // An axis just linked takes the first note's value on every note, so the layers agree.
     const linked = next.filter((a) => a.shared && !axes.find((b) => b.key === a.key)?.shared).map((a) => a.key);
     const base = cleanLayers(layers, next);
-    if (!linked.length || !base.length) return onChange({ axes: next, layers: base });
-    onChange({ axes: next, layers: base.map((l) => ({ ...l, v: { ...l.v, ...Object.fromEntries(linked.map((k) => [k, base[0].v[k]])) } })) });
+    if (!linked.length || !base.length) return onChange({ ...value, axes: next, layers: base });
+    onChange({ ...value, axes: next, layers: base.map((l) => ({ ...l, v: { ...l.v, ...Object.fromEntries(linked.map((k) => [k, base[0].v[k]])) } })) });
   };
   // Notes are kept as layers; the plain-text notes column is derived from them.
   const commit = (next: Layer[]) => {
     onNotes(next.map((l) => l.note.trim()).filter(Boolean).join(", "));
-    onChange({ axes, layers: next });
+    onChange({ ...value, layers: next });
   };
 
   // Older records stored notes as text only: turn them into layers once.
   useEffect(() => {
-    if (!layers.length && notes.trim()) onChange({ axes, layers: syncLayers(notes, [], axes) });
+    if (!layers.length && notes.trim()) onChange({ ...value, layers: syncLayers(notes, [], axes) });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const root = useRef<HTMLDivElement>(null);
-  const [adding, setAdding] = useState(start === "add");
   useEffect(() => {
-    if (!start) return;
-    root.current?.scrollIntoView({ block: "start" });
-    if (start === "edit" && layers.length) setSel(0);
+    if (start) root.current?.scrollIntoView({ block: "start" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const go = (s: Step) => {
+    setStep(s);
+    if (s === "shape" && (sel == null || !layers[sel]) && layers.length) setSel(0);
+  };
+
   const [draft, setDraft] = useState("");
-  // Enter adds the note and keeps the field open and focused for the next one; leaving it closes it.
-  const addDraft = (keepOpen = false) => {
+  const addDraft = () => {
     const have = new Set(layers.map((l) => low(l.note)));
     const fresh = splitNotes(draft).filter((n) => !have.has(low(n)) && have.add(low(n)));
     setDraft("");
-    if (!keepOpen) setAdding(false);
     if (!fresh.length) return;
     const next = fresh.reduce((acc, n) => [...acc, starter(n, axes, acc[0])], layers).slice(0, 12);
     if (layers.length + fresh.length > 12) notify("Up to 12 notes per coffee.", "info");
     commit(next);
-    setSel(next.length - 1);
   };
-  const rename = (at: number, text: string) => {
-    commit(layers.map((l, i) => (i === at ? { ...l, note: text.slice(0, 40) } : l)));
-  };
-
-  const setColour = (at: number, color: string) => {
-    setLayers(layers.map((l, i) => (i === at ? { ...l, color } : l)));
+  const patch = (at: number, p: Partial<Layer>) => {
+    const next = layers.map((l, i) => (i === at ? { ...l, ...p } : l));
+    if (p.note != null) commit(next); else setLayers(next);
   };
   const remove = (at: number) => {
     commit(layers.filter((_, i) => i !== at));
     setSel(null);
   };
+  // Cup-wide axes move every note together.
+  const setShared = (key: string, v: number) => setLayers(layers.map((l) => ({ ...l, v: { ...l.v, [key]: v } })));
+  const setOwn = (key: string, v: number) => sel != null && patch(sel, { v: { ...layers[sel].v, [key]: v } });
 
+  const trace = value.trace ?? DEFAULT_TRACE;
+  const setTrace = (t: Trace) => onChange({ ...value, trace: t });
+  const next = NEXT[step];
   return (
     <div className="stack" ref={root}>
       <span className="label">{label}</span>
-      <Radar axes={axes} layers={layers} onChange={setLayers} selected={cur ? sel : null} onSelect={setSel} title={`${label} radar`} legend={false} emptyText="" />
-      <NoteChips layers={layers} active={cur ? sel : null} onTap={setSel} end={<>
-        {adding ? (
+      {/* The trace bends the Aura, so that step previews the Aura; the others show the spider chart being built. */}
+      {step === "trace" && layers.length
+        ? <div style={{ display: "grid", placeItems: "center" }} role="img" aria-label={`${label} aura`}><Aura axes={axes} layers={layers} trace={value.trace} size={300} animate={false} /></div>
+        : <Radar axes={axes} layers={layers} onChange={setLayers} selected={step === "shape" && cur ? sel : null}
+          onSelect={(i) => { setSel(i); if (i != null) setStep("shape"); }} title={`${label} radar`} legend={false} emptyText="" />}
+      <Segmented label="Steps" value={step} options={STEPS} onChange={go} full />
+
+      {step === "notes" && <>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>Type each note you taste. Each one becomes its own layer on the chart, up to 12.</p>
+        <div className="inline">
           <input
-            className="input note-draft" value={draft} aria-label="New note" autoFocus maxLength={200}
-            placeholder={layers.length ? "Another note" : "For example blueberry"}
-            onChange={(e) => setDraft(e.target.value)} onBlur={() => addDraft()}
+            className="input" value={draft} aria-label="New note" autoFocus={start === "add"} maxLength={200}
+            placeholder={layers.length ? "Another note" : "For example blueberry, jasmine"} disabled={layers.length >= 12}
+            onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") { e.preventDefault(); addDraft(true); }
-              if (e.key === "Escape") { setDraft(""); setAdding(false); }
+              if (e.key === "Enter") { e.preventDefault(); addDraft(); }
+              if (e.key === "Escape" && draft) { e.stopPropagation(); setDraft(""); }
             }}
           />
-        ) : (
-          <IconButton icon={Plus} label="Add flavour" disabled={layers.length >= 12} onClick={() => { setAdding(true); setSel(null); }} />
-        )}
-        <IconButton icon={PencilSimple} label="Edit axes" tipAlign="end" pressed={editAxes} onClick={() => setEditAxes(!editAxes)} />
-      </>} />
-      {cur && sel != null && (
-        <div className="note-row">
-          <ColourPicker value={cur.color} label={`${cur.note || "Note"} colour`} onChange={(c) => setColour(sel, c)} />
-          <input
-            className="input" value={cur.note} maxLength={40} aria-label="Note name"
-            onChange={(e) => rename(sel, e.target.value)}
-            onBlur={(e) => { if (!e.target.value.trim()) remove(sel); }}
-          />
-          <IconButton icon={Trash} label={`Remove ${cur.note || "note"}`} tipAlign="end" onClick={() => remove(sel)} />
+          <IconButton icon={Plus} label="Add note" tipAlign="end" disabled={!draft.trim() || layers.length >= 12} onClick={addDraft} />
         </div>
-      )}
-      {/* The note being shaped shows alone; tapping its chip again brings the rest back. */}
-      <p className="muted" aria-live="polite" style={{ fontSize: 12, textAlign: "center" }}>
-        {!layers.length ? "Tap + to add a note; each becomes a layer on the chart."
-          : cur ? `Drag the points to shape ${cur.note || "this note"}, or rename it and change its colour above. ` : "Tap a note to shape, rename or recolour it."}
-        {cur && layers.length > 1 && <button type="button" className="linkish" onClick={() => setSel(null)}>Show all notes</button>}
-      </p>
+        {layers.map((l, i) => (
+          <div className="note-row" key={i}>
+            <ColourPicker value={l.color} label={`${l.note || "Note"} colour`} onChange={(color) => patch(i, { color })} />
+            <input className="input" value={l.note} maxLength={40} aria-label={`Note ${i + 1} name`}
+              onChange={(e) => patch(i, { note: e.target.value.slice(0, 40) })}
+              onBlur={(e) => { if (!e.target.value.trim()) remove(i); }} />
+            <IconButton icon={Trash} label={`Remove ${l.note || "note"}`} tipAlign="end" onClick={() => remove(i)} />
+          </div>
+        ))}
+      </>}
+
+      {step === "cup" && <>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          {!layers.length ? "Add a note first." : shared.length ? "These describe the whole cup, so every note shares them."
+            : "No cup-wide axes yet. Link one in Edit axes to set it once for every note."}
+        </p>
+        {shared.map((a) => <AxisSlider key={a.key} axis={a} value={layers[0]?.v[a.key] ?? 0} disabled={!layers.length} onChange={(v) => setShared(a.key, v)} />)}
+      </>}
+
+      {step === "shape" && <>
+        {!layers.length ? <p className="muted" style={{ fontSize: 13, margin: 0 }}>Add a note first.</p> : <>
+          <NoteChips layers={layers} active={cur ? sel : null} onTap={(i) => setSel(i ?? sel)} />
+          {cur && <>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>Slide, or drag the points on the chart, to show which way {cur.note || "this note"} leans.</p>
+            {own.map((a) => <AxisSlider key={a.key} axis={a} value={cur.v[a.key] ?? 0} onChange={(v) => setOwn(a.key, v)} />)}
+          </>}
+        </>}
+      </>}
+
+      {step === "trace" && <>
+        <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+          Drag each sip, up for intensity and across for timing, by how the flavour changes as it cools. The trace bends the Aura's outline.
+        </p>
+        <SipTrace trace={trace} onChange={setTrace} />
+        <label className="axis-slider">
+          <span className="row" style={{ justifyContent: "space-between" }}><span>Aftertaste <span className="muted">pulls the base down</span></span><span className="muted">{word(trace.after, AFTER)}</span></span>
+          <input type="range" min={0} max={1} step={0.05} value={trace.after} aria-label="Aftertaste" aria-valuetext={word(trace.after, AFTER)}
+            onChange={(e) => setTrace({ ...trace, after: Number(e.target.value) })} />
+        </label>
+        <label className="axis-slider">
+          <span className="row" style={{ justifyContent: "space-between" }}><span>Funkiness <span className="muted">changes the silhouette</span></span><span className="muted">{word(trace.funk, FUNK)}</span></span>
+          <input type="range" min={0} max={1} step={0.05} value={trace.funk} aria-label="Funkiness" aria-valuetext={word(trace.funk, FUNK)}
+            onChange={(e) => setTrace({ ...trace, funk: Number(e.target.value) })} />
+        </label>
+        <div className="row" style={{ justifyContent: "flex-end" }}>
+          <Button ghost icon={Shuffle} onClick={() => setTrace({ ...trace, seed: 1 + Math.floor(Math.random() * 9999) })}>Randomize</Button>
+        </div>
+      </>}
+
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <Button ghost icon={PencilSimple} onClick={() => setEditAxes(!editAxes)}>{editAxes ? "Hide axes" : "Edit axes"}</Button>
+        {next && <Button onClick={() => go(next[0])}>{next[1]} <ArrowRight size={18} aria-hidden /></Button>}
+      </div>
       {editAxes && <AxesEditor axes={axes} onChange={setAxes} template={template} />}
     </div>
   );

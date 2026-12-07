@@ -11,6 +11,7 @@ import { bodyLabel, methodDefs, type Rec } from "../schema.ts";
 import { Button, Dialog, Segmented, SelectField, Toggle } from "../ui.tsx";
 import ColourPicker, { luminance } from "./ColourPicker.tsx";
 import Fingerprint from "./Fingerprint.tsx";
+import Aura from "./Aura.tsx";
 import Radar from "./Radar.tsx";
 
 const W = 1080; // image width; the height follows the content
@@ -67,7 +68,7 @@ function savedPrefs(): Partial<Opts> {
 }
 
 interface Opts {
-  art: "radar" | "blob"; rounded: boolean; grid: boolean; labels: boolean; coffee: boolean; roast: boolean; notes: boolean; brewId: string;
+  art: "radar" | "blob" | "aura"; rounded: boolean; grid: boolean; labels: boolean; coffee: boolean; roast: boolean; notes: boolean; brewId: string;
   /** Background: the app theme's, none (transparent PNG), or a palette colour. */
   bg: "theme" | "none" | "colour"; bgColour: string;
 }
@@ -133,7 +134,7 @@ export default function ExportChart({ bean, fl, open, onClose }: { bean: Rec; fl
     <Dialog open={open} onClose={onClose} title="Export chart">
       <div className="stack">
         <div className="grid-2">
-          <Segmented label="Chart" full value={o.art} options={[["radar", "Spider"], ["blob", "Blob"]]} onChange={(art) => set({ art })} />
+          <Segmented label="Chart" full value={o.art} options={[["radar", "Spider"], ["blob", "Blob"], ["aura", "Aura"]]} onChange={(art) => set({ art })} />
           {o.art === "radar" && <Segmented label="Shape" full value={o.rounded ? "rounded" : "sharp"} options={[["sharp", "Sharp"], ["rounded", "Rounded"]]} onChange={(v) => set({ rounded: v === "rounded" })} />}
           {o.art === "radar" && <Segmented label="Chart lines" full value={o.grid ? "show" : "hide"} options={[["show", "Show"], ["hide", "Hide"]]} onChange={(v) => set({ grid: v === "show" })} />}
           {o.art === "radar" && <Segmented label="Axis labels" full value={o.labels ? "show" : "hide"} options={[["show", "Show"], ["hide", "Hide"]]} onChange={(v) => set({ labels: v === "show" })} />}
@@ -157,7 +158,8 @@ export default function ExportChart({ bean, fl, open, onClose }: { bean: Rec; fl
       </div>
       {/* Off-screen chart in the chosen style; its SVG is copied into the image. */}
       <div ref={chartRef} aria-hidden style={{ position: "absolute", left: -10000, top: 0, width: CHART }}>
-        {o.art === "blob"
+        {o.art === "aura" ? <Aura axes={fl.axes} layers={fl.layers} trace={fl.trace} size={CHART} animate={false} />
+          : o.art === "blob"
           ? <Fingerprint axes={fl.axes} layers={fl.layers} size={CHART} dense animate={false} />
           : <Radar axes={fl.axes} layers={fl.layers} size={CHART} legend={false} emptyText="" rounded={o.rounded} grid={o.grid} labels={o.labels} pitch={2.3} animate={false} />}
       </div>
@@ -201,7 +203,7 @@ function compose(chart: SVGSVGElement, o: Opts, bean: Rec, fl: Flavour, brew: Re
     y += 16;
   }
 
-  const size = o.art === "blob" ? CHART * 0.82 : CHART;
+  const size = o.art === "radar" ? CHART : CHART * 0.82;
   c.setAttribute("x", String((W - size) / 2));
   c.setAttribute("y", String(y));
   c.setAttribute("width", String(size));
