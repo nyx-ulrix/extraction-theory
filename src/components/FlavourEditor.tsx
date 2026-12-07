@@ -146,6 +146,8 @@ export default function FlavourEditor({ notes, onNotes, value, onChange, templat
             className="input" value={draft} aria-label="New note" autoFocus={start === "add"} maxLength={200}
             placeholder={layers.length ? "Another note" : "For example blueberry, jasmine"} disabled={layers.length >= 12}
             onChange={(e) => setDraft(e.target.value)}
+            // Leaving the box adds what was typed, so tapping Next or Save never loses a note.
+            onBlur={() => { if (draft.trim()) addDraft(); }}
             onKeyDown={(e) => {
               if (e.key === "Enter") { e.preventDefault(); addDraft(); }
               if (e.key === "Escape" && draft) { e.stopPropagation(); setDraft(""); }
@@ -157,8 +159,7 @@ export default function FlavourEditor({ notes, onNotes, value, onChange, templat
           <div className="note-row" key={i}>
             <ColourPicker value={l.color} label={`${l.note || "Note"} colour`} onChange={(color) => patch(i, { color })} />
             <input className="input" value={l.note} maxLength={40} aria-label={`Note ${i + 1} name`}
-              onChange={(e) => patch(i, { note: e.target.value.slice(0, 40) })}
-              onBlur={(e) => { if (!e.target.value.trim()) remove(i); }} />
+              onChange={(e) => patch(i, { note: e.target.value.slice(0, 40) })} />
             <IconButton icon={Trash} label={`Remove ${l.note || "note"}`} tipAlign="end" onClick={() => remove(i)} />
           </div>
         ))}

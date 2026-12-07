@@ -79,6 +79,8 @@ export default function Beans() {
 }
 
 interface BeanDraft { id: string; f: Rec; flav: Flavour }
+/** The chart as saved: a trace that does nothing counts as none, so nudging a slider back is not a change. */
+const flavKey = (f: Flavour) => JSON.stringify({ axes: f.axes, layers: f.layers, trace: cleanTrace(f.trace) });
 
 function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: () => void; onSaved: () => void; notesStart?: "add" | "edit" }) {
   const { db, update, busy, setDirty, go, notify } = useApp();
@@ -94,7 +96,7 @@ function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: ()
   const set = (k: string) => (v: Cell) => setF((p) => ({ ...p, [k]: v }));
   // Values from your other coffees, so repeats are a pick rather than retyping.
   const used = (k: string) => [...new Set(db.beans.map((b) => str(b[k]).trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const dirty = KEYS.some((k) => str(f[k]) !== str(bean[k])) || JSON.stringify(flav) !== JSON.stringify(flav0);
+  const dirty = KEYS.some((k) => str(f[k]) !== str(bean[k])) || flavKey(flav) !== flavKey(flav0);
   useEffect(() => {
     setDirty(dirty);
     return () => setDirty(false);
@@ -130,7 +132,7 @@ function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: ()
     if (text) setFlav((p) => {
       if (p.layers.length) return p;
       const drawn = chart?.length ? chartFrom(chart, JSON.stringify(p.axes) === JSON.stringify(flav0.axes) ? printed : undefined, sent) : null;
-      return drawn ?? { axes: p.axes, layers: syncLayers(text, [], p.axes) };
+      return drawn ? { ...drawn, trace: p.trace } : { ...p, layers: syncLayers(text, [], p.axes) };
     });
   };
 

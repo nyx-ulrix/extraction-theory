@@ -1,6 +1,6 @@
 // Caffalyst-style trace: drag each sip up for intensity and across for timing as the cup cools.
 // Pointer drag (mouse and touch), Esc cancels a drag, and each sip is a keyboard slider:
-// Up/Down intensity, Left/Right timing, Home/End none/full.
+// Up/Down (PageUp/PageDown for bigger steps) intensity, Left/Right timing, Home/End none/full.
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import type { Trace } from "../calc.ts";
 
@@ -31,11 +31,13 @@ export default function SipTrace({ trace, onChange }: { trace: Trace; onChange: 
     move(d.i, (p.x - X0) / (X1 - X0), (Y0 - p.y) / (Y0 - Y1));
   };
   const end = (e: PointerEvent<SVGSVGElement>) => {
-    if (drag.current?.id === e.pointerId) drag.current = null;
+    if (drag.current?.id !== e.pointerId) return;
+    if (e.type === "pointercancel") onChange(drag.current.from); // the system took the touch: put the sip back
+    drag.current = null;
   };
   const key = (i: number) => (e: KeyboardEvent) => {
     if (e.key === "Escape" && drag.current) { e.stopPropagation(); onChange(drag.current.from); drag.current = null; return; }
-    const d = { ArrowUp: [0, 0.05], ArrowDown: [0, -0.05], ArrowRight: [0.05, 0], ArrowLeft: [-0.05, 0] }[e.key];
+    const d = { ArrowUp: [0, 0.05], ArrowDown: [0, -0.05], ArrowRight: [0.05, 0], ArrowLeft: [-0.05, 0], PageUp: [0, 0.2], PageDown: [0, -0.2] }[e.key];
     if (e.key === "Home" || e.key === "End") { e.preventDefault(); return move(i, s[i].t, e.key === "End" ? 1 : 0); }
     if (!d) return;
     e.preventDefault();
@@ -73,7 +75,7 @@ export default function SipTrace({ trace, onChange }: { trace: Trace; onChange: 
             svg.current?.setPointerCapture(e.pointerId);
             drag.current = { i, id: e.pointerId, from: trace };
           }}>
-          <circle cx={px(x.t)} cy={py(x.v)} r={16} fill="transparent" />
+          <circle cx={px(x.t)} cy={py(x.v)} r={22} fill="transparent" />
           <circle cx={px(x.t)} cy={py(x.v)} r={7} fill="var(--bg)" stroke="var(--text-strong)" strokeWidth={1.5} />
           <text x={px(x.t)} y={py(x.v) - 11} textAnchor="middle" fontSize={8} fill="var(--text-strong)">{Math.round(x.v * 100)}%</text>
           {focus === i && <rect x={px(x.t) - 11} y={py(x.v) - 11} width={22} height={22} fill="none" stroke="var(--focus)" strokeWidth={2} />}

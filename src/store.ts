@@ -1,4 +1,4 @@
-import { DEFAULT_AXES, OLD_DEFAULT_COLOURS, cleanAxes, cleanLayers, defuse, num, profile, toSerial, type AxisDef } from "./calc.ts";
+import { DEFAULT_AXES, OLD_DEFAULT_COLOURS, cleanAxes, cleanLayers, cleanTrace, defuse, num, profile, toSerial, type AxisDef } from "./calc.ts";
 import {
   DEFAULT_FIELDS, DEFAULT_GEAR, DEFAULT_SETTINGS,
   type Gear, type MethodField, type Phase, type Rec, type Settings,
@@ -257,12 +257,13 @@ const serial = (v: unknown, fallback: number) => {
 };
 function flavourCells(raw: unknown, template: AxisDef[]): Rec {
   if (!raw || typeof raw !== "object") return {};
-  const o = raw as { axes?: unknown; layers?: unknown };
+  const o = raw as { axes?: unknown; layers?: unknown; trace?: unknown };
   const axes = o.axes ? cleanAxes(o.axes) : template;
   const layers = cleanLayers(Array.isArray(o.layers) ? o.layers : [], axes);
   if (!layers.length) return {};
   const prof = profile(layers, axes);
-  return { flavour: JSON.stringify({ axes, layers }), ...Object.fromEntries(axes.map((a) => [`f_${a.key}`, prof[a.key]])) };
+  const trace = cleanTrace(o.trace); // the Aura's trace survives import and re-linking
+  return { flavour: JSON.stringify({ axes, layers, ...(trace ? { trace } : {}) }), ...Object.fromEntries(axes.map((a) => [`f_${a.key}`, prof[a.key]])) };
 }
 
 export interface ImportResult { db: Db; beans: number; brews: number; skipped: number; deleted: number }
@@ -396,16 +397,17 @@ function relink(recs: Rec[], flips: Map<string, boolean>, template: AxisDef[]): 
   const out: Rec[] = [];
   for (const r of recs) {
     try {
-      const o = JSON.parse(str(r.flavour)) as { axes?: unknown; layers?: unknown };
+      const o = JSON.parse(str(r.flavour)) as { axes?: unknown; layers?: unknown; trace?: unknown };
       if (!o?.axes) continue; // no own axes: already follows the template
       const own = cleanAxes(o.axes);
       if (!own.some((a) => flips.has(a.key) && flips.get(a.key) !== !!a.shared)) continue;
       const axes = own.map((a) => (flips.has(a.key) ? { ...a, shared: flips.get(a.key) } : a));
       const layers = cleanLayers(o.layers ?? [], axes);
-      if (!layers.length) { out.push({ id: r.id, flavour: JSON.stringify({ axes, layers }) }); continue; }
+      const trace = cleanTrace(o.trace);
+      if (!layers.length) { out.push({ id: r.id, flavour: JSON.stringify({ axes, layers, ...(trace ? { trace } : {}) }) }); continue; }
       const on = [...flips].filter(([k, s]) => s && axes.some((a) => a.key === k)).map(([k]) => k);
       const v0 = layers[0].v;
-      out.push({ id: r.id, ...flavourCells({ axes, layers: layers.map((l) => ({ ...l, v: { ...l.v, ...Object.fromEntries(on.map((k) => [k, v0[k] ?? l.v[k]])) } })) }, template) });
+      out.push({ id: r.id, ...flavourCells({ axes, layers: layers.map((l) => ({ ...l, v: { ...l.v, ...Object.fromEntries(on.map((k) => [k, v0[k] ?? l.v[k]])) } })), trace }, template) });
     } catch { /* hand-edited cell that won't parse: leave it as it is */ }
   }
   return out;

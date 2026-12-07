@@ -52,8 +52,10 @@ export default function Aura({ axes, layers, trace, size = 280, animate = true }
     const a = (i / N) * Math.PI * 2;
     return { a, base: R * scale * (0.62 + 0.38 * profileAt(a, axes, v)), wave: ripple * Math.sin(10 * a), bend: traceBend(a, trace) };
   });
+  // Strong traces can stretch the outline to over twice its size: shrink the whole aura so the rim stays in the box.
+  const fit = Math.min(1, 56 / Math.max(...polar.map(({ base, wave, bend }) => base * (1 + wave) * bend)));
   const ring = (k: number) => smooth(polar.map(({ a, base, wave, bend }) => {
-    const r = base * k * (1 + wave * k ** 4) * bend ** (k * k);
+    const r = base * fit * k * (1 + wave * k ** 4) * bend ** (k * k);
     return [Math.sin(a) * r, -Math.cos(a) * r] as Pt;
   }));
 
@@ -78,7 +80,7 @@ export default function Aura({ axes, layers, trace, size = 280, animate = true }
       <g clipPath={`url(#${id}c)`}><g filter={`url(#${id}b)`}>
         {layers.map((l, i) => ({ l, i })).reverse().map(({ l, i }) => <path key={i} d={ring(outer[i])} fill={ink(l.color)} />)}
         <path d={ring(CORE)} fill={mix("#D98C5A", "#F5EDE4", sweet)} />
-        <circle r={R * scale * 0.13} fill={mix("#E0B85A", "#2E211A", bitter)} />
+        <circle r={R * scale * fit * 0.13} fill={mix("#E0B85A", "#2E211A", bitter)} />
       </g></g>
     </svg>
   );
