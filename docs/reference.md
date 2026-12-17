@@ -85,7 +85,7 @@ Settings > Import. Full rules for humans and AI chats: [`src/import-guide.md`](.
 | OpenAI | `gpt-5-nano` | `POST https://api.openai.com/v1/chat/completions`, JSON schema |
 | Gemini | `gemini-2.5-flash-lite` | `POST https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`, response schema |
 
-The model is changeable in Settings > AI. Input: up to two photos. Output: bean fields plus flavour layers on the coffee's axes (or the roaster's printed axes).
+The key is asked for in a popup the first time the bag reader needs it (then the action continues); Settings > AI changes the provider, model or key. Input: up to two photos. Output: bean fields plus flavour layers on the coffee's axes (or the roaster's printed axes).
 
 ## Browser storage
 

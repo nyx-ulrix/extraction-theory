@@ -41,9 +41,13 @@ Anyone scanning it with a phone camera lands on the app with the coffee and reci
 
 ## How to: fill a bean from bag photos with AI
 
-1. Settings > **AI**. Pick Claude, OpenAI or Gemini and paste **your own** API key (links to each provider's key page are there). Leave "Remember on this device" off to keep it only in the open tab.
-2. **Add bean > photo button**. Choose up to two photos (front and back).
-3. The form fills in, flavour chart included. Check and drag anything you disagree with, then save.
+1. **Add bean > Add photo** (in "Auto-fill from the bag").
+2. No key yet? A popup asks for one right there: pick Claude, OpenAI or Gemini, paste **your own** API key (the popup links to the provider's key page) and press Enter. Leave "Remember on this device" off to keep it only in the open tab. The photo picker opens straight after.
+3. Add up to two photos (front and back) and tap **Fill details**. The form fills in, flavour chart included. Check and drag anything you disagree with, then save.
+
+To change provider or model for good, or to clear a key, use Settings > **AI**.
+
+![AI key popup](media/13-ai-key-popup.png)
 
 The key goes only to the provider you picked. Sign-out wipes it.
 

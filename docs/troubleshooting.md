@@ -46,7 +46,7 @@ Every brew needs a unique `import_key`, so re-imports don't duplicate. Add one a
 No. Bring your own Claude, OpenAI or Gemini key in Settings > AI. Nothing falls back to an owner key.
 
 **My key disappeared after a reload.**
-By design, unless "Remember on this device" is ticked. Sign-out clears remembered keys too.
+By design, unless "Remember on this device" is ticked. The next *Add photo* asks for it again in a popup. Sign-out clears remembered keys too.
 
 **"Claude model ... was not found."**
 The model name in Settings > AI is wrong or retired. Clear it to use the default.

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Camera, Coffee, Export, FloppyDisk, MagicWand, PencilSimple, Plus, QrCode, Scan, Target, Trash, X } from "@phosphor-icons/react";
 import { dialedMethods } from "../group.ts";
 import Radar from "../components/Radar.tsx";
@@ -15,7 +15,7 @@ import { deleteBean, newId, saveBean, saveSettings } from "../store.ts";
 import { Button, Dialog, Field, IconButton, Msg, NumField, Segmented, SelectField, TextField, Toggle } from "../ui.tsx";
 import { DateField } from "../components/DateField.tsx";
 import FlavourEditor, { syncLayers } from "../components/FlavourEditor.tsx";
-import { MAX_BAG_PHOTOS, getKey, photo, readBag, type BagInfo, type ChartNote, type Img } from "../ai.ts";
+import { MAX_BAG_PHOTOS, PROVIDERS, getKey, photo, readBag, setKey, type Provider, type BagInfo, type ChartNote, type Img } from "../ai.ts";
 import { noteColour, paletteHex } from "../palette.ts";
 
 const str = (v: unknown) => (v == null ? "" : String(v));
@@ -83,7 +83,7 @@ interface BeanDraft { id: string; f: Rec; flav: Flavour }
 const flavKey = (f: Flavour) => JSON.stringify({ axes: f.axes, layers: f.layers, trace: cleanTrace(f.trace) });
 
 function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: () => void; onSaved: () => void; notesStart?: "add" | "edit" }) {
-  const { db, update, busy, setDirty, go, notify } = useApp();
+  const { db, update, busy, setDirty, notify } = useApp();
   const [kept] = useState(() => {
     const k = readForm<BeanDraft>(BEAN_FORM);
     return k && k.id === str(bean.id) ? k : null;
@@ -205,11 +205,6 @@ function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: ()
             <DateField label="Frozen on" value={num(f.frozen_date)} onChange={(v) => setF((p) => ({ ...p, frozen_date: v }))} />
           )}
         </div>
-        {!getKey(db.settings.ai_provider) && (
-          <p className="meta">
-            Optional: add an AI key in <button type="button" className="linkish" onClick={() => go("settings", "ai")}>Settings, AI</button> to fill this form from photos of the bag.
-          </p>
-        )}
       </div>
       {err && <Msg kind="error">{err}</Msg>}
       <div className="savebar">
@@ -248,11 +243,16 @@ function chartFrom(chart: ChartNote[], printed: string[] | undefined, template: 
 /** Up to two photos of the bag (front and back), read with the user's own AI key to fill the form. */
 function BagFill({ onFill, axes }: { onFill: (info: BagInfo, sent: AxisDef[]) => void; axes: AxisDef[] }) {
   const { db, notify } = useApp();
-  const { ai_provider: provider, ai_model: model } = db.settings;
+  const { ai_provider: savedProvider, ai_model: model } = db.settings;
+  // Chosen in the key popup for this page; Settings, AI keeps the lasting choice.
+  const [picked, setPicked] = useState<Provider | null>(null);
+  const provider = picked ?? savedProvider;
   const [shots, setShots] = useState<(Img & { url: string })[]>([]);
   const [reading, setReading] = useState(false);
+  // The action waiting on a key: picking a photo, or reading the ones already picked.
+  const [asking, setAsking] = useState<"pick" | "read" | null>(null);
   const inputId = useId();
-  if (!getKey(provider)) return null;
+  const input = useRef<HTMLInputElement>(null);
   const add = async (files: FileList | null) => {
     const room = MAX_BAG_PHOTOS - shots.length;
     const picked = [...(files ?? [])].slice(0, room); // some Android pickers give no MIME type: let decoding decide
@@ -263,10 +263,11 @@ function BagFill({ onFill, axes }: { onFill: (info: BagInfo, sent: AxisDef[]) =>
       notify("Could not read that photo.", "error");
     }
   };
-  const run = async () => {
+  const run = async (use = provider) => {
+    if (!getKey(use)) return setAsking("read");
     setReading(true);
     try {
-      const info = await readBag(shots, provider, model, axes);
+      const info = await readBag(shots, use, use === savedProvider ? model : "", axes);
       if (!Object.keys(info).length) return notify("Nothing readable on that label. Try a closer, sharper photo.", "info");
       onFill(info, axes);
       notify("Filled from the bag. Check the details before saving.", "success");
@@ -287,18 +288,67 @@ function BagFill({ onFill, axes }: { onFill: (info: BagInfo, sent: AxisDef[]) =>
           </span>
         ))}
         {shots.length < MAX_BAG_PHOTOS && (
-          <label className="btn ghost" htmlFor={inputId}>
+          <label className="btn ghost" htmlFor={inputId}
+            onClick={(e) => { if (!getKey(provider)) { e.preventDefault(); setAsking("pick"); } }}>
             <Camera size={18} aria-hidden />{shots.length ? "Add back of bag" : "Add photo"}
             <input
-              id={inputId} type="file" accept="image/*" multiple className="sr-only"
+              ref={input} id={inputId} type="file" accept="image/*" multiple className="sr-only"
               onChange={(e) => { add(e.target.files); e.target.value = ""; }}
             />
           </label>
         )}
-        <Button icon={MagicWand} onClick={run} disabled={!shots.length || reading}>{reading ? "Reading..." : "Fill details"}</Button>
+        <Button icon={MagicWand} onClick={() => run()} disabled={!shots.length || reading}>{reading ? "Reading..." : "Fill details"}</Button>
       </div>
-      <span className="meta">Up to {MAX_BAG_PHOTOS} photos, for example the front and back. Only empty fields are filled.</span>
+      <span className="meta">Up to {MAX_BAG_PHOTOS} photos, for example the front and back. Only empty fields are filled. Uses your own AI key.</span>
+      <KeyDialog open={asking != null} provider={provider} onClose={() => setAsking(null)} onSaved={(p) => {
+        const then = asking;
+        setPicked(p);
+        setAsking(null);
+        // Carry on with what was tapped. The save tap is the user gesture the file picker needs.
+        if (then === "pick") input.current?.click();
+        else if (then === "read") run(p);
+      }} />
     </section>
+  );
+}
+
+/** Asks for an AI key right where it's needed, then hands back to the action that needed it. */
+function KeyDialog({ open, provider, onClose, onSaved }: { open: boolean; provider: Provider; onClose: () => void; onSaved: (p: Provider) => void }) {
+  const [p, setP] = useState(provider);
+  const [k, setK] = useState("");
+  const [remember, setRemember] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!open) return;
+    setP(provider); setK(""); setRemember(false);
+    // After showModal, which otherwise focuses the close button.
+    const t = setTimeout(() => field.current?.focus());
+    return () => clearTimeout(t);
+  }, [open, provider]);
+  const info = PROVIDERS.find((x) => x.id === p)!;
+  return (
+    <Dialog open={open} onClose={onClose} title="Add your AI key">
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!k.trim()) return; setKey(p, k, remember); onSaved(p); }}>
+        <p className="meta">Reading a bag uses your own key. It stays in this browser and is sent only to {info.label}.</p>
+        <Segmented label="Provider" value={p} options={PROVIDERS.map((x): [Provider, string] => [x.id, x.label])} onChange={setP} />
+        <Field label={`${info.label} API key`} id={id} hint={remember
+          ? "Saved in this browser until you clear it in Settings, AI, or sign out."
+          : "Kept only while this page is open."}>
+          <input ref={field} id={id} className="input" type="password" autoComplete="off" spellCheck={false} placeholder="Paste your key"
+            value={k} onChange={(e) => setK(e.target.value)} />
+        </Field>
+        <label className="check">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span>Remember on this device</span>
+        </label>
+        <a href={info.keyUrl} target="_blank" rel="noopener noreferrer" className="meta">Get a {info.label} key</a>
+        <div className="row" style={{ justifyContent: "flex-end" }}>
+          <Button ghost onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={!k.trim()}>Save and continue</Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }
 

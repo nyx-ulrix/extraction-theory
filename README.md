@@ -23,7 +23,7 @@ Full walkthrough (43 s): [docs/media/demo.mp4](docs/media/demo.mp4)
 | **Brew timeline** | Water level, running total, agitation, presses, chilling and events on one time axis. |
 | **Library and history** | Cards or list, filter by roaster, origin, process; every brew of a coffee with its numbers and rating; "dialed in for" badges per method. |
 | **Roaster QR codes** | A printable card with a QR holding the coffee, its chart and a recommended recipe. Everything rides in the link's `#fragment`, so nothing is uploaded. Scanning adds it to the scanner's own sheet. |
-| **AI bag reader (optional)** | Fill a new bean from up to two bag photos with *your own* Claude, OpenAI or Gemini key. It reads the label and charts the notes. |
+| **AI bag reader (optional)** | Fill a new bean from up to two bag photos with *your own* Claude, OpenAI or Gemini key. It reads the label and charts the notes. With no key yet, tapping *Add photo* opens a key popup right there and then carries on to the photo picker. |
 | **Bulk import** | Paste JSON (or have any AI chat write it from photos using the downloadable import guide). Re-imports are idempotent via `import_key`. |
 | **Installable** | PWA with an install button; light and dark themes; keyboard and touch throughout. |
 
@@ -36,6 +36,7 @@ Full walkthrough (43 s): [docs/media/demo.mp4](docs/media/demo.mp4)
 | ![Brew history](docs/media/06-coffee-brews.png) Brew history for a coffee | ![Brew form](docs/media/07-brew-form.png) Brew form with the water timeline |
 | ![QR card](docs/media/10-qr-card.png) Roaster QR card | ![Import](docs/media/08-import.png) Bulk import |
 | ![Settings](docs/media/09-settings.png) Settings | ![Dark theme](docs/media/12-dark.png) Dark theme |
+| ![AI key popup](docs/media/13-ai-key-popup.png) Key popup when a bag read needs one | |
 
 ## Architecture
 
@@ -85,7 +86,7 @@ Real Google sign-in from localhost needs a local Worker (`npx wrangler dev --env
 
 - **Data:** your own Google Sheet, created on first sign-in. Scope `drive.file`, so the app can see only the sheet it made. Columns are matched by header name, so you can add or reorder columns by hand.
 - **Sign-in:** the access token lives only in the open page; the refresh token is in the Worker's HttpOnly cookie. Nothing that can sign you in is stored in the page.
-- **AI keys:** bring your own. Kept in the open page only, unless you tick "Remember on this device" (then this browser's storage). Sent only to that provider. Sign-out clears them. There is no owner key.
+- **AI keys:** bring your own, asked for in a popup the first time you use the bag reader (change or clear it in Settings > AI). Kept in the open page only, unless you tick "Remember on this device" (then this browser's storage). Sent only to that provider. Sign-out clears them. There is no owner key.
 
 ## Documentation
 

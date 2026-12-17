@@ -55,7 +55,7 @@ Rebuilt on 2026-10-22/23, after a tester on Android needed three taps to sign up
 
 - Taste-skill UI audit of the latest screens.
 - Real-device sign-in test: Android first-time sign-up, iPhone home-screen app.
-- AI keys are forgotten on every reload, including the trip to Google's sign-in page (the "never store keys on the device" rule). If that proves annoying, a key kept for the browser session is the alternative, but it would sit on the device, so it's the owner's call.
+- AI keys are forgotten on every reload (since 2026-12-18 a popup asks for the key right at *Add photo* / *Fill details*, so it is no longer a trip to Settings), including the trip to Google's sign-in page (the "never store keys on the device" rule). If that proves annoying, a key kept for the browser session is the alternative, but it would sit on the device, so it's the owner's call.
 - On web.app and firebaseapp.com, sign-in doesn't stick: the cookie belongs to liewjiaen.com. Redirecting those addresses to the custom domain would fix it. Left on purpose.
 - Expected behaviour: while offline, a tap shows "Google session expired" rather than an offline notice. Two tabs signing up a brand-new account at the same moment can create two sheets; the app uses the oldest.
 - The in-app QR scanner only works where BarcodeDetector exists. Elsewhere people use the phone camera, which opens the link anyway.
