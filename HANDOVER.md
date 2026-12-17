@@ -65,3 +65,9 @@ Rebuilt on 2026-10-22/23, after a tester on Android needed three taps to sign up
 
 - `npm run check`: brew maths and sign-in Worker self-checks.
 - `npx tsc --noEmit -p .` and `npm run build` before every deploy.
+
+## Docs and demo (2026-12-18)
+
+- `docs/` has architecture, reference (sheet schema, Worker API, import, share links, storage keys), guides and troubleshooting; screenshots and `demo.mp4` / `demo.gif` are in `docs/media/`.
+- `scripts/demo/capture.mjs` re-records them against a faked Worker, Sheets and Drive (`fake.mjs`, `seed.json`): no Google account involved.
+- `deploy/deployer.json` describes the static build for Deployer. Its origin must be added to the Worker's `ALLOWED_ORIGINS`, and sign-in only persists on a liewjiaen.com hostname.

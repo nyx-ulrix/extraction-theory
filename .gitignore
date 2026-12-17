@@ -8,3 +8,4 @@ graphify-out/
 .claude/
 auth-worker/.wrangler/
 auth-worker/.dev.vars*
+docs/media/raw/

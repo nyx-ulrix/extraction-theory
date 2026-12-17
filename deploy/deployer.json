@@ -1,0 +1,22 @@
+{
+  "name": "extraction-theory",
+  "type": "static",
+  "build": "npm ci && npm run build",
+  "output": "dist",
+  "start": null,
+  "port_env": null,
+  "health": "/",
+  "byo_keys": true,
+  "env_needed": [],
+  "env_baked": {
+    "VITE_AUTH_URL": "https://et-auth.liewjiaen.com (public, committed in .env.production; no action needed)"
+  },
+  "notes": [
+    "Single-page app with no server: data goes from the browser straight to the visitor's own Google Sheet.",
+    "AI (bag-photo reading) is bring-your-own key only: Claude, OpenAI or Gemini, typed in Settings > AI, kept in the page (or localStorage if ticked), sent straight to the provider. No owner key exists or is needed.",
+    "Google OAuth client ID 715190347401-7gf93u19u95g2h59tckftojm1m670028.apps.googleusercontent.com is public. Its only redirect URI is the sign-in Worker's https://et-auth.liewjiaen.com/callback, so the OAuth client itself needs NO new JavaScript origin or redirect URI for the Deployer URL.",
+    "What the Deployer URL does need: add its origin (e.g. https://extraction-theory.<deployer-domain>) to ALLOWED_ORIGINS in auth-worker/wrangler.toml, then `cd auth-worker && npx wrangler deploy`. Without it the Worker answers 403 and Sign in shows an error.",
+    "The Worker's refresh cookie is Partitioned, keyed to the top-level site. Sign-in only stays signed in on an origin under liewjiaen.com (e.g. extraction-theory.deploy.liewjiaen.com). On any other domain sign-in completes but is forgotten after one hour / on reload, and the app says to allow cookies.",
+    "The Firebase CSP in firebase.json is not used by Deployer; if Deployer adds its own CSP, connect-src must allow et-auth.liewjiaen.com, sheets.googleapis.com, www.googleapis.com, api.anthropic.com, api.openai.com and generativelanguage.googleapis.com."
+  ]
+}

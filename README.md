@@ -1,44 +1,99 @@
 # Extraction Theory
 
-Log every coffee brew and dial in faster. Espresso, filter, ice brew, cold brew, moka pot and Aeropress, with pour phases, chilling, grind settings, a draggable risograph flavour radar and a brew timeline.
+Log every coffee brew and dial in faster. Espresso, filter, ice brew, cold brew, moka pot and Aeropress, with pour phases, chilling, grind settings, a draggable risograph flavour chart and a brew timeline. Your data lives in **your own Google Sheet**: there is no app database.
 
-- **Three brew-form modes.** *I have a life* (the default for every account) shows only the essentials with starting numbers and plain hints. *I'm a snob* lets you tick which variables to log (TDS and extraction yield, pour durations, water GH/KH, puck prep, pressures and more). *Pretentious* logs everything, takes grind in microns only and needs the water's makeup; untick anything and it locks for 24 hours.
-- **Roaster QR codes.** A coffee's page makes a printable card with a QR code holding the coffee, its flavour chart and a recommended recipe. Scanning it (any phone camera, or the in-app scanner) adds both to the scanner's own library. Everything rides in the link's `#fragment`, so nothing is uploaded.
-- **Flavour charts.** Tap a note in a chart's legend to see it alone. Export a chart as a PNG.
+**Live:** https://extractiontheory.liewjiaen.com · **Repo:** https://github.com/nyx-ulrix/extraction-theory · MIT
 
-Your data lives in **your own Google Sheet**. The site signs in with Google (`drive.file` scope, so it only sees the sheet it creates) and talks to the Sheets API from your browser. The only server piece is a tiny Cloudflare Worker that keeps you signed in (below); it never sees your data.
+![Extraction Theory demo: library, a coffee's flavour chart switching between spider, aura and blob views, brew history and the roaster QR card](docs/media/demo.gif)
 
-Live at https://extractiontheory.liewjiaen.com
+Full walkthrough (43 s): [docs/media/demo.mp4](docs/media/demo.mp4)
+
+## Skills demonstrated
+
+- **Languages / frameworks:** TypeScript, React 19 (hooks, context), Vite 8, plain CSS design tokens, SVG and Canvas drawing, a Cloudflare Worker (JavaScript), service worker / PWA.
+- **Techniques:** serverless "bring your own storage" architecture on the Google Sheets and Drive APIs; OAuth 2.0 code flow with a refresh token kept in an HttpOnly, partitioned cookie by a tiny Worker; schema-by-header-name sheet storage with in-place migrations; interactive draggable charts (pointer and keyboard); data compression into URL fragments for backend-free QR sharing; structured-JSON LLM calls to Claude, OpenAI and Gemini with the visitor's own key; input hardening for untrusted import and share data; self-check scripts and Playwright capture with a faked Google backend.
+
+## Features
+
+| Area | What it does |
+|---|---|
+| **Brew form** | Six methods. Ratio solver (any two of dose, liquid, ratio set the third), pour splitter (`4:6`, `1:2:3:3`, presets), pour phases with agitation, valve and press steps, chilling for ice brews, grind in clicks, rotations or microns. Prefills from your last brew of that bean and method. Drafts survive reloads. |
+| **Three modes** | *I have a life* (default) shows only essentials with starting numbers and hints. *I'm a snob* lets you tick which variables to log (TDS and extraction yield, water GH/KH, puck prep, pressures...). *Pretentious* logs everything, microns only, water makeup required; untick anything and it locks for 24 hours. |
+| **Flavour charts** | Every tasting note is its own see-through layer on a risograph spider chart; drag points to shape it. Three views: spider, blob and aura (glowing rings bent by a sip trace). Tap a legend note to see it alone. Export as PNG. Custom axes (3 to 12) per coffee. |
+| **Brew timeline** | Water level, running total, agitation, presses, chilling and events on one time axis. |
+| **Library and history** | Cards or list, filter by roaster, origin, process; every brew of a coffee with its numbers and rating; "dialed in for" badges per method. |
+| **Roaster QR codes** | A printable card with a QR holding the coffee, its chart and a recommended recipe. Everything rides in the link's `#fragment`, so nothing is uploaded. Scanning adds it to the scanner's own sheet. |
+| **AI bag reader (optional)** | Fill a new bean from up to two bag photos with *your own* Claude, OpenAI or Gemini key. It reads the label and charts the notes. |
+| **Bulk import** | Paste JSON (or have any AI chat write it from photos using the downloadable import guide). Re-imports are idempotent via `import_key`. |
+| **Installable** | PWA with an install button; light and dark themes; keyboard and touch throughout. |
+
+## Screens
+
+| | |
+|---|---|
+| ![Sign-in](docs/media/01-sign-in.png) Sign-in | ![Home](docs/media/02-home.png) Home: coffees as flavour cards |
+| ![Coffee page, spider](docs/media/04-coffee-spider.png) A coffee's spider chart | ![Coffee page, aura](docs/media/05-coffee-aura.png) The same coffee as an aura |
+| ![Brew history](docs/media/06-coffee-brews.png) Brew history for a coffee | ![Brew form](docs/media/07-brew-form.png) Brew form with the water timeline |
+| ![QR card](docs/media/10-qr-card.png) Roaster QR card | ![Import](docs/media/08-import.png) Bulk import |
+| ![Settings](docs/media/09-settings.png) Settings | ![Dark theme](docs/media/12-dark.png) Dark theme |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser["Visitor's browser"]
+    App["React app (Vite build, static)"]
+    LS[("localStorage: theme, sheet id,<br/>sheet copy, drafts, opt-in AI keys")]
+    App <--> LS
+  end
+  Host["Static host<br/>(Firebase Hosting / Deployer)"] -- "HTML, JS, CSS" --> App
+  App -- "/login redirect, POST /refresh, /logout" --> Worker["auth-worker<br/>(Cloudflare Worker)<br/>refresh token in HttpOnly cookie"]
+  Worker -- "code / refresh token exchange" --> Google["Google OAuth"]
+  App -- "Bearer access token (drive.file)" --> Sheets["Google Sheets API v4"]
+  App -- "find the app's sheet" --> Drive["Google Drive API v3"]
+  Sheets --> Sheet[("Visitor's own sheet:<br/>Beans, Brews, Phases,<br/>Gear, Methods, Settings")]
+  App -. "visitor's own key, optional" .-> AI["Claude / OpenAI / Gemini"]
+  QR["QR code / link #s=..."] -. "decoded in the page, never uploaded" .-> App
+```
+
+The only server piece is the sign-in Worker, and it never sees sheet data. More in [docs/architecture.md](docs/architecture.md).
+
+## Tech stack
+
+React 19 · TypeScript 7 · Vite 8 · Phosphor icons · Space Mono · `uqr` (QR encoding) · `@anthropic-ai/sdk` · Google Sheets API v4 and Drive API v3 · Cloudflare Workers · Firebase Hosting · service worker (install prompt, offline notice).
 
 ## Run locally
 
 ```bash
 npm install
-cp .env.example .env   # set VITE_AUTH_URL
-npm run dev
+cp .env.example .env          # VITE_AUTH_URL: the sign-in Worker
+npm run dev                   # http://localhost:5180
 ```
 
-`npm run check` runs the brew maths and sign-in Worker self-checks. `npm run deploy` builds and deploys to Firebase Hosting.
+Real Google sign-in from localhost needs a local Worker (`npx wrangler dev --env dev` in `auth-worker/`) and the client secret; see [docs/guides.md](docs/guides.md#run-the-sign-in-worker-locally). To just look at the signed-in screens, use the faked backend in [scripts/demo](scripts/demo) (no account needed).
 
-See [plan.md](plan.md) for the full spec, [style.md](style.md) for the design rules and [HANDOVER.md](HANDOVER.md) for where things stand.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server on port 5180 |
+| `npm run check` | Brew maths and sign-in Worker self-checks |
+| `npx tsc --noEmit -p .` | Type check |
+| `npm run build` | Production build into `dist/` (fails if `VITE_AUTH_URL` is unset) |
+| `npm run deploy` | Build and deploy to Firebase Hosting |
+| `node scripts/demo/capture.mjs` | Re-record the screenshots and demo video in `docs/media/` |
 
-## Staying signed in (auth-worker/)
+## Your data and keys
 
-Google only gives a browser app a 1-hour token. `auth-worker/` is a Cloudflare Worker (free plan) that runs Google's full-page sign-in (`/login`, `/callback`), keeps the refresh token in an HttpOnly cookie, and hands the app fresh access tokens (`/refresh`). Sign-in is a full-page redirect, not a popup, because on Android the popup's tab can outlive the app's and the sign-in is lost. The OAuth client must list `https://<worker>/callback` as an authorized redirect URI. The cookie belongs to the Worker's site, so sign-in only sticks on an app origin on the same site (extractiontheory.liewjiaen.com with et-auth.liewjiaen.com); on the Firebase web.app addresses it doesn't. Deploy it once:
+- **Data:** your own Google Sheet, created on first sign-in. Scope `drive.file`, so the app can see only the sheet it made. Columns are matched by header name, so you can add or reorder columns by hand.
+- **Sign-in:** the access token lives only in the open page; the refresh token is in the Worker's HttpOnly cookie. Nothing that can sign you in is stored in the page.
+- **AI keys:** bring your own. Kept in the open page only, unless you tick "Remember on this device" (then this browser's storage). Sent only to that provider. Sign-out clears them. There is no owner key.
 
-```bash
-cd auth-worker
-npx wrangler deploy                              # set GOOGLE_CLIENT_ID, ALLOWED_ORIGINS and the route in wrangler.toml first
-npx wrangler secret put GOOGLE_CLIENT_SECRET     # the OAuth client's secret from Google Cloud
-```
+## Documentation
 
-When a change touches both, deploy the Worker first, then the site: a site build expects the Worker routes it calls.
-
-What stays on the device: the theme, display preferences, the sheet's ID, a copy of the sheet's coffee data, and unsaved brew, bean or settings edits until they're saved or discarded. Nothing that can sign someone in is stored: the access token lives only in the open page, and the refresh token sits in the Worker's HttpOnly cookie. AI keys stay in the open page too, unless you tick "Remember on this device", which keeps them in this browser's storage until cleared.
-
-## Bulk import and AI (optional)
-
-Settings, Import takes JSON. Download the import guide there (`src/import-guide.md`) and give it to any AI chat with photos of your bags or your notes; it writes the JSON for you. In the app itself, AI only fills a new bean from bag photos, with your own Claude, OpenAI or Gemini key (kept only in the open page unless you tick "Remember on this device"; sent only to that provider). It reads the label and charts the tasting notes: the roaster's printed flavour axes if the bag has them, otherwise each note scored on your chart's axes, each with a palette colour. Every value stays yours to drag and change.
+- [docs/architecture.md](docs/architecture.md): components, data flow, sign-in sequence, storage model.
+- [docs/reference.md](docs/reference.md): sheet schema, Worker API, import JSON, share-link format, local storage keys, environment.
+- [docs/guides.md](docs/guides.md): tutorials and how-tos (first brew, dialing in, QR cards, AI bag reader, import, deploying, re-recording the demo).
+- [docs/troubleshooting.md](docs/troubleshooting.md): FAQ and fixes.
+- [plan.md](plan.md) full spec · [style.md](style.md) design rules · [HANDOVER.md](HANDOVER.md) where things stand.
 
 ## License
 

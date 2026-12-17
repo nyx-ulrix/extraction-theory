@@ -1,0 +1,56 @@
+{
+  "beans": [
+    {
+      "ref": "chelbesa", "name": "Chelbesa", "product": "Chelbesa #3", "roastery": "Sweet Blossom",
+      "origin": "Ethiopia, Gedeo", "farm": "Chelbesa washing station", "altitude_low_m": 1900, "altitude_high_m": 2100,
+      "variety": "Heirloom", "process": "Natural", "roast_level": "Light", "roast_date": "2026-11-20",
+      "roaster_notes": "Fresh mango, strawberry, peach",
+      "flavour": { "layers": [
+        { "note": "Fresh mango", "color": "#E0B85A", "v": { "sweetness": 8, "aroma": 7, "bitterness": 1, "body": 5, "acidity": 5, "finish": 5 } },
+        { "note": "Strawberry", "color": "#B85543", "v": { "sweetness": 7, "aroma": 7, "bitterness": 1, "body": 5, "acidity": 6, "finish": 4 } },
+        { "note": "Peach", "color": "#E5A396", "v": { "sweetness": 6, "aroma": 6, "bitterness": 1, "body": 5, "acidity": 4, "finish": 6 } }
+      ] }
+    },
+    {
+      "ref": "elto", "name": "El Tobar", "product": "El Tobar Gesha", "roastery": "Moonwake",
+      "origin": "Colombia, Huila", "farm": "Finca El Tobar", "altitude_low_m": 1700, "altitude_high_m": 1850,
+      "variety": "Gesha", "process": "Washed", "roast_level": "Light", "roast_date": "2026-11-28",
+      "roaster_notes": "Jasmine, bergamot, honey",
+      "flavour": { "layers": [
+        { "note": "Jasmine", "color": "#CBAAC3", "v": { "sweetness": 5, "aroma": 9, "bitterness": 1, "body": 3, "acidity": 6, "finish": 7 } },
+        { "note": "Bergamot", "color": "#FBE8A6", "v": { "sweetness": 4, "aroma": 7, "bitterness": 1, "body": 3, "acidity": 8, "finish": 6 } },
+        { "note": "Honey", "color": "#E0B85A", "v": { "sweetness": 8, "aroma": 4, "bitterness": 1, "body": 3, "acidity": 3, "finish": 5 } }
+      ] }
+    },
+    {
+      "ref": "mofa", "name": "Mofa", "product": "Mofa Anaerobic", "roastery": "Sweet Blossom",
+      "origin": "Kenya, Nyeri", "variety": "SL28, SL34", "process": "Anaerobic natural", "roast_level": "Medium-light",
+      "roast_date": "2026-11-12", "roaster_notes": "Blackcurrant, dark chocolate, cola",
+      "flavour": { "layers": [
+        { "note": "Blackcurrant", "color": "#7A4025", "v": { "sweetness": 6, "aroma": 7, "bitterness": 3, "body": 6, "acidity": 8, "finish": 6 } },
+        { "note": "Dark chocolate", "color": "#3F6E8C", "v": { "sweetness": 4, "aroma": 5, "bitterness": 3, "body": 6, "acidity": 2, "finish": 8 } }
+      ] }
+    }
+  ],
+  "brews": [
+    { "import_key": "d1", "bean_ref": "chelbesa", "brew_date": "2026-12-01T08:10", "method": "filter", "grind_setting": "24",
+      "dose_g": 15, "water_g": 250, "temp_c": 93, "total_s": 175, "tasting_notes": "Mango, a bit thin", "rating": 3, "taste_balance": "sour", "changed": "Finer, 22 clicks",
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 45, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 105 }, { "kind": "pour", "n": 3, "start_s": 90, "water_g": 100 } ] },
+    { "import_key": "d2", "bean_ref": "chelbesa", "brew_date": "2026-12-03T08:05", "method": "filter", "grind_setting": "22",
+      "dose_g": 15, "water_g": 250, "temp_c": 94, "total_s": 190, "tasting_notes": "Juicy mango, strawberry jam", "rating": 5, "taste_balance": "balanced",
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 45, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 105 }, { "kind": "pour", "n": 3, "start_s": 90, "water_g": 100 } ] },
+    { "import_key": "d3", "bean_ref": "chelbesa", "brew_date": "2026-12-05T09:00", "method": "espresso", "grind_setting": "8",
+      "dose_g": 18, "yield_g": 42, "temp_c": 92, "total_s": 29, "tasting_notes": "Peach, syrupy", "rating": 4, "taste_balance": "balanced" },
+    { "import_key": "d4", "bean_ref": "elto", "brew_date": "2026-12-08T07:45", "method": "filter", "grind_setting": "26",
+      "dose_g": 14, "water_g": 230, "temp_c": 95, "total_s": 165, "tasting_notes": "Jasmine, tea-like", "rating": 4, "taste_balance": "balanced",
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 40, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 40, "water_g": 95 }, { "kind": "pour", "n": 3, "start_s": 80, "water_g": 95 } ] },
+    { "import_key": "d5", "bean_ref": "elto", "brew_date": "2026-12-10T08:20", "method": "aeropress", "grind_setting": "20",
+      "dose_g": 15, "water_g": 220, "temp_c": 90, "tasting_notes": "Bergamot, honey sweetness", "rating": 4,
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 220 }, { "kind": "press", "n": 1, "start_s": 90, "duration_s": 30 } ] },
+    { "import_key": "d6", "bean_ref": "mofa", "brew_date": "2026-12-12T08:30", "method": "espresso", "grind_setting": "10",
+      "dose_g": 18, "yield_g": 36, "temp_c": 93, "total_s": 31, "tasting_notes": "Blackcurrant, cola, heavy", "rating": 4, "taste_balance": "bitter", "changed": "Coarser, 11" },
+    { "import_key": "d7", "bean_ref": "mofa", "brew_date": "2026-12-14T15:00", "method": "ice", "grind_setting": "20",
+      "dose_g": 20, "water_g": 180, "ice_g": 120, "temp_c": 94, "total_s": 150, "tasting_notes": "Bright blackcurrant over ice", "rating": 5,
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 50, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 130 } ] }
+  ]
+}
