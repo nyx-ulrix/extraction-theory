@@ -673,7 +673,7 @@ function Account() {
     <Section title="Account" actions={
       <IconButton icon={SignOut} label="Sign out" onClick={() => { signOut(); location.reload(); }} />
     }>
-      <p className="meta">Signing out clears this device's draft. AI keys stay until you clear them.</p>
+      <p className="meta">Signing out clears this device's copy of your sheet, drafts and AI keys.</p>
       <a className="row" href={sheetUrl(db.id)} target="_blank" rel="noopener noreferrer">
         <Table size={20} aria-hidden />Open your Google Sheet
       </a>
