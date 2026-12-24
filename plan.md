@@ -2,7 +2,7 @@
 
 A personal brew log and calibration history. Every brew, bean and setting lives in **your own Google Sheet**. The app is a static React site on Firebase Hosting at `https://extractiontheory.liewjiaen.com` (also `https://extraction-theory.web.app`).
 
-Public repo `nyx-ulrix/extraction-theory`, MIT licence. Commits never credit Claude.
+Public repo `nyx-ulrix/extraction-theory`, MIT licence.
 
 ## 1. Architecture
 
@@ -111,7 +111,7 @@ Method (Ice drip / Hyperchiller / Shaken / Other), ice (g) or "as much ice as po
   - Note editor, in steps like Caffalyst's cup log: 1 Notes (type notes, colour, rename, remove), 2 Cup (a slider per shared, cup-wide axis), 3 Shape (pick a note, a slider per remaining axis; points still drag on the chart), 4 Trace (previews the Aura).
 - **Aura** (Caffalyst style, third chart view): notes become glowing rings from the core (first note) to the rim (last), each as wide as its strength. Axes found by name set the look: bitterness darkens the core, sweetness lightens the ring around it, body sets the size, acidity ripples the edge, clarity sets how much the bands blend. The outline follows the spider profile and is bent by the trace. Blur stays inside a crisp outline; no outer halo.
 - **Trace**: three sips (timing hot to cool, intensity 0 to 1) pull the Aura's outline toward First sip (upper left), Mid sip (upper right) or Last sip (bottom); aftertaste (Short to Endless) pulls the base down; funkiness (Tame to Feral) reshapes the silhouette, with Randomize for a new seed. Stored as `trace` in the flavour JSON only when it does something, and carried in QR share codes and import.
-- **Brew timeline**: lanes for water (bars per phase, colour by temp, running total line), agitation, valve, press, chilling, events. Two brews can be stacked on one time axis for comparison.
+- **Brew timeline**: one lane for water, chilling and events drawn over each other (water is a filled level under the running total), then agitation and presses. Two brews can be stacked on one time axis for comparison.
 - **Cup fingerprint**: once a brew's spider chart exists, its note layers are redrawn as small smooth see-through shapes, a visual fingerprint of that cup, at the top of the brew detail and beside each brew in History. No AI is involved. The sign-in screen has no hero image (logo only in the wordmark).
 
 ## 7. AI (your own key) and bulk import
@@ -152,8 +152,8 @@ Swiss-brutalist Caffalyst tokens (see `style.md`). Icon-only buttons with toolti
 Installable as an app (PWA): the service worker passes page loads through (network only, offline notice), so Chrome offers its install prompt; an Install app button shows on Home when it does. Startup screen follows the theme (logo on white, or white logo on black) before the app loads. The Android launch splash can only have one colour, so it is dark: #131312 with the white-flower icon.
 
 ## 10. Process
-- Each finished feature is audited by a Fable model agent (code).
-- The UI flow is audited against the taste skill.
+- Each finished feature's code is audited.
+- The UI flow is audited against the design rules in [style.md](style.md).
 - graphify knowledge graph in `graphify-out/` (gitignored).
 
 ## 11. Build steps and status
@@ -163,13 +163,12 @@ Installable as an app (PWA): the service worker passes page loads through (netwo
 - [x] OAuth consent published to production
 - [x] Sheet schema, Google auth, Sheets and AI layer
 - [x] UI: brew form, phases, chilling, radar, timeline, history, compare, beans, settings, QR sharing
-- [x] Fable code audit per feature
+- [x] Code audit per feature
 - [x] Push to GitHub (nyx-ulrix/extraction-theory)
 - [x] Firebase deploy and custom domain; sign-in Worker at et-auth.liewjiaen.com
-- [ ] Taste-skill UI audit
+- [ ] UI audit of the latest screens
 - [ ] Real-device sign-in test (Android first-time sign-up, iPhone home-screen app)
 
 ## 12. Known limits
 - Online only. A failed save keeps the draft (autosaved locally); offline queueing can come later.
-- No in-app delete; delete the row in the sheet.
 - Grinder micron figures are nominal burr travel from manufacturer or retailer specs, not particle size.

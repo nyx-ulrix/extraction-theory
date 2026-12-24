@@ -59,66 +59,6 @@ The key goes only to the provider you picked. Sign-out wipes it.
 
 Format details: [reference.md#import-json](reference.md#import-json).
 
-## How to: run it locally
+## Developer guides
 
-```bash
-npm install
-cp .env.example .env
-npm run dev            # http://localhost:5180 (fixed port; 5173 is taken by another local app)
-npm run check          # maths and Worker self-checks
-npx tsc --noEmit -p .  # types
-```
-
-### Run the sign-in Worker locally
-
-Real Google sign-in from localhost needs your own OAuth client secret.
-
-```bash
-cd auth-worker
-echo GOOGLE_CLIENT_SECRET=... > .dev.vars      # gitignored
-npx wrangler dev --env dev                       # http://localhost:8787
-```
-
-Then set `VITE_AUTH_URL=http://localhost:8787` in `.env`, and add `http://localhost:8787/callback` as a redirect URI on the OAuth client. The `dev` env only trusts `http://localhost:5180` and is never deployed.
-
-### Look at signed-in screens without an account
-
-`scripts/demo/fake.mjs` fakes the Worker, Sheets and Drive inside Playwright, and `scripts/demo/seed.json` is sample data. See [Re-record the demo](#how-to-re-record-the-screenshots-and-demo-video).
-
-## How to: deploy
-
-### Site (Firebase Hosting)
-
-```bash
-npm run deploy     # npm run build && firebase deploy --only hosting
-```
-
-### Sign-in Worker (Cloudflare)
-
-```bash
-cd auth-worker
-npx wrangler deploy                            # vars and route in wrangler.toml
-npx wrangler secret put GOOGLE_CLIENT_SECRET   # once
-```
-
-When a change touches both, deploy the Worker first: a site build expects the Worker routes it calls.
-
-### Another host (Deployer, any static host)
-
-`deploy/deployer.json` holds the build: `npm ci && npm run build`, serve `dist/`. Before it can sign anyone in:
-
-1. Add the new origin to `ALLOWED_ORIGINS` in `auth-worker/wrangler.toml` and `npx wrangler deploy`.
-2. Prefer a hostname under `liewjiaen.com`: the refresh cookie is partitioned by top-level site, so on another domain sign-in works but doesn't persist past the hour.
-3. The OAuth client needs no change (its only redirect URI is the Worker's `/callback`).
-
-## How to: re-record the screenshots and demo video
-
-```bash
-npm i --no-save playwright
-VITE_AUTH_URL=https://et-auth.liewjiaen.com npm run dev     # leave running
-node scripts/demo/capture.mjs                                # uses installed Chrome; PW_CHANNEL=msedge for Edge
-ffmpeg -i docs/media/raw/*.webm -c:v libx264 -pix_fmt yuv420p -crf 26 -preset slow -movflags +faststart docs/media/demo.mp4
-ffmpeg -ss 11.5 -t 14 -i docs/media/demo.mp4 -vf "fps=8,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer" docs/media/demo.gif
-```
-
-The script signs in through the fake, imports `seed.json`, then walks Home, Library, a coffee page (spider, aura, blob), the QR card, logs a filter brew and switches to dark theme.
+Running the app and the Worker locally, deploying, and re-recording the screenshots and demo video (with the ffmpeg commands) are in the [development guide](development.md).

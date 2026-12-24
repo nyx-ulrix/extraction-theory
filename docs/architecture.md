@@ -76,6 +76,8 @@ If the token can't be renewed (offline, Worker down), the cached copy stays usab
 - Dates are Sheets serial numbers in date-formatted columns. Flavour charts are a JSON cell `flavour` (`{axes, layers, trace?}`) plus `f_<axis>` numbers so the sheet itself can chart them.
 - `RAW` writes everywhere, and imported text that looks like a formula (`=...(`, `+SUM(` and the like) is prefixed with `'` (`defuse` in `calc.ts`), so nothing becomes a formula even if the sheet is later exported or re-entered by hand.
 
+The reasons behind the storage and sign-in design are in the [architecture decision records](decisions.md).
+
 ## Security notes
 
 - The bundle holds no secrets. `VITE_AUTH_URL` and the OAuth client ID are public by design; the client secret exists only as a Worker secret.

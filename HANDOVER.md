@@ -42,20 +42,20 @@ Rebuilt on 2026-10-22/23, after a tester on Android needed three taps to sign up
 - **Sheet lookup:** the app finds its sheet without filtering on the name, so renaming it in Drive is safe. A sheet whose first-time setup was cut short gets its headers and starting rows on the next load.
 - **Check a deploy:** `curl -s -X POST -H "Origin: https://extractiontheory.liewjiaen.com" https://et-auth.liewjiaen.com/refresh` should answer `{"error":"no_session"}`.
 - **Test signed-in screens without signing in:** in the dev server, set `et.known=1` and a fake `et.cache` (`{id, headers, beans, gear, fields, brews, phases, settings}`) in localStorage, then reload.
-- **Logins are the owner's:** a login-manager hook blocks Claude from `firebase login`, `wrangler login` and account switches. `GOOGLE_CLIENT_SECRET` is only a Wrangler secret.
+- **Client secret:** `GOOGLE_CLIENT_SECRET` is only a Wrangler secret.
 
-## Working rules (from the owner)
+## Working rules
 
-- Commit, push and deploy after each change. Commits never credit Claude.
-- Run a Fable audit after each finished feature, and keep plan.md and style.md current.
+- Commit, push and deploy after each change, and keep plan.md and style.md current.
+- Audit the code after each finished feature.
 - Prefer dropdowns: put as much detail as possible into selects of past values plus "Other", and into closed folds with a one-line summary.
-- Several Claude sessions may work in this folder at once. Stage only your own files (never `git add -A` without checking `git status`), and don't deploy someone else's unfinished change.
+- Stage only the files a change touches, and don't deploy someone else's unfinished change.
 
 ## Open items
 
-- Taste-skill UI audit of the latest screens.
+- UI audit of the latest screens.
 - Real-device sign-in test: Android first-time sign-up, iPhone home-screen app.
-- AI keys are forgotten on every reload (since 2026-12-18 a popup asks for the key right at *Add photo* / *Fill details*, so it is no longer a trip to Settings), including the trip to Google's sign-in page (the "never store keys on the device" rule). If that proves annoying, a key kept for the browser session is the alternative, but it would sit on the device, so it's the owner's call.
+- AI keys are forgotten on every reload unless "Remember on this device" is ticked (since 2026-12-18 a popup asks for the key right at *Add photo* / *Fill details*, so it is no longer a trip to Settings), including the trip to Google's sign-in page.
 - On web.app and firebaseapp.com, sign-in doesn't stick: the cookie belongs to liewjiaen.com. Redirecting those addresses to the custom domain would fix it. Left on purpose.
 - Expected behaviour: while offline, a tap shows "Google session expired" rather than an offline notice. Two tabs signing up a brand-new account at the same moment can create two sheets; the app uses the oldest.
 - The in-app QR scanner only works where BarcodeDetector exists. Elsewhere people use the phone camera, which opens the link anyway.
@@ -68,6 +68,6 @@ Rebuilt on 2026-10-22/23, after a tester on Android needed three taps to sign up
 
 ## Docs and demo (2026-12-18)
 
-- `docs/` has architecture, reference (sheet schema, Worker API, import, share links, storage keys), guides and troubleshooting; screenshots and `demo.mp4` / `demo.gif` are in `docs/media/`.
+- `docs/` has architecture, decisions, reference (sheet schema, Worker API, import, share links, storage keys), guides, development and troubleshooting; screenshots and `demo.mp4` / `demo.gif` are in `docs/media/`.
 - `scripts/demo/capture.mjs` re-records them against a faked Worker, Sheets and Drive (`fake.mjs`, `seed.json`): no Google account involved.
 - `deploy/deployer.json` describes the static build for Deployer. Its origin must be added to the Worker's `ALLOWED_ORIGINS`, and sign-in only persists on a liewjiaen.com hostname.
