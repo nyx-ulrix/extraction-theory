@@ -44,13 +44,6 @@ Rebuilt on 2026-10-22/23, after a tester on Android needed three taps to sign up
 - **Test signed-in screens without signing in:** in the dev server, set `et.known=1` and a fake `et.cache` (`{id, headers, beans, gear, fields, brews, phases, settings}`) in localStorage, then reload.
 - **Client secret:** `GOOGLE_CLIENT_SECRET` is only a Wrangler secret.
 
-## Working rules
-
-- Commit, push and deploy after each change, and keep plan.md and style.md current.
-- Audit the code after each finished feature.
-- Prefer dropdowns: put as much detail as possible into selects of past values plus "Other", and into closed folds with a one-line summary.
-- Stage only the files a change touches, and don't deploy someone else's unfinished change.
-
 ## Open items
 
 - UI audit of the latest screens.
