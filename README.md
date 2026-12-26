@@ -2,7 +2,7 @@
 
 **A coffee brew log and dial-in tracker that keeps your data in your own Google Sheet.**
 
-[Live app](https://extractiontheory.liewjiaen.com) · [Guides](docs/guides.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Reference](docs/reference.md) · [Development](docs/development.md) · [Troubleshooting](docs/troubleshooting.md)
+[**Live demo**](https://extractiontheory.liewjiaen.com/?demo) · [Live app](https://extractiontheory.liewjiaen.com) · [Guides](docs/guides.md) · [Architecture](docs/architecture.md) · [Decisions](docs/decisions.md) · [Reference](docs/reference.md) · [Development](docs/development.md) · [Troubleshooting](docs/troubleshooting.md)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)
