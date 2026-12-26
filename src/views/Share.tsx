@@ -5,6 +5,7 @@ import { ArrowLeft, Copy, DownloadSimple, Plus, QrCode, ShareNetwork } from "@ph
 import { fmtTime, fromSerial, num, parseFlavour, round } from "../calc.ts";
 import { str } from "../brew.ts";
 import { useApp } from "../ctx.ts";
+import { DEMO } from "../demo.ts";
 import { esc, fonts, svgToPng } from "../components/ExportChart.tsx";
 import Radar from "../components/Radar.tsx";
 import { qrAccent, qrMarks, QR_INK, QR_PAPER } from "../components/qr.ts";
@@ -344,7 +345,7 @@ export function SharedCoffee() {
         </section>
       )}
       <div className="savebar">
-        <span>{have ? "Already in your library." : "Saved to your own Google Sheet."}</span>
+        <span>{have ? "Already in your library." : DEMO ? "Added to this demo only." : "Saved to your own Google Sheet."}</span>
         <div className="row">
           {!(have && !s.recipe) && <Button ghost disabled={busy} onClick={() => add(false)}>{have ? "Add recipe" : "Add to library"}</Button>}
           <Button icon={Plus} disabled={busy} onClick={() => add(true)}>{have && !s.recipe ? "Brew it" : "Add and brew"}</Button>

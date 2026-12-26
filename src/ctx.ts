@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Db } from "./store.ts";
+import { local } from "./demo.ts";
 
 export type View = "home" | "brew" | "history" | "beans" | "settings" | "share" | "shared" | "scan";
 
@@ -26,12 +27,12 @@ export interface AppCtx {
 export const BEAN_FORM = "et.form.bean";
 export const SETTINGS_FORM = "et.form.settings";
 export function readForm<T>(key: string): T | null {
-  try { return JSON.parse(localStorage.getItem(key) ?? "null") as T | null; } catch { return null; }
+  try { return JSON.parse(local.getItem(key) ?? "null") as T | null; } catch { return null; }
 }
 export function keepForm(key: string, value: unknown) {
   try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, JSON.stringify(value));
+    if (value == null) local.removeItem(key);
+    else local.setItem(key, JSON.stringify(value));
   } catch { /* storage blocked or full: edits last this page only */ }
 }
 

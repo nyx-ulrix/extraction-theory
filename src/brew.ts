@@ -5,6 +5,7 @@ import {
 } from "./calc.ts";
 import { frozenOn, newPhase, TABS, type Gear, type MethodDef, type MethodField, type Phase, type Rec, type Recipe } from "./schema.ts";
 import type { Db } from "./store.ts";
+import { local } from "./demo.ts";
 
 /** A phase with a stable React key. The key is dropped on save. */
 export type DPhase = Phase & { k: string };
@@ -62,7 +63,7 @@ export const emptyDraft = (method: string): Draft => ({
 /** Local storage draft, if it looks like one. An untouched draft restarts at now. */
 export function restoreDraft(): Draft | null {
   try {
-    const o = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
+    const o = JSON.parse(local.getItem(DRAFT_KEY) ?? "null");
     if (!o || typeof o.method !== "string" || !o.f || !Array.isArray(o.pours) || !Array.isArray(o.presses)) return null;
     const e = emptyDraft(o.method);
     return { ...e, ...o, x: { ...e.x, ...o.x }, date: o.dateSet && typeof o.date === "string" ? o.date : e.date };

@@ -1,6 +1,7 @@
 // Google sign-in: a full-page redirect through a small Cloudflare Worker (auth-worker/), which keeps a
 // refresh token in an HttpOnly cookie, so access tokens renew silently instead of ending every hour.
 import { forgetKeys } from "./ai.ts";
+import { DEMO, local } from "./demo.ts";
 
 const AUTH = (import.meta.env.VITE_AUTH_URL as string | undefined)?.replace(/\/$/, "") ?? "";
 
@@ -18,6 +19,9 @@ export class AuthError extends Error {
   constructor() { super("Google session expired. Sign in again."); }
 }
 
+// The demo never reaches Google or the Worker: these two functions make every such call.
+const OFF = "Google is not available in the demo.";
+
 let token: string | null = null;
 let expires = 0;
 
@@ -25,17 +29,17 @@ let expires = 0;
 // Worker. The refresh token never touches the page: it stays in the Worker's HttpOnly cookie. Only a
 // "signed in before" flag is stored. Tokens saved by older versions are wiped on load.
 const KNOWN = "et.known";
-try { localStorage.removeItem("et.session"); } catch { /* storage blocked */ }
+try { local.removeItem("et.session"); } catch { /* storage blocked */ }
 function markKnown() {
-  try { localStorage.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
+  try { local.setItem(KNOWN, "1"); } catch { /* storage blocked */ }
 }
 
 /** True when this browser signed in before, so a single tap can bring the session back. */
 export function hadSession() {
-  try { return localStorage.getItem(KNOWN) === "1"; } catch { return false; }
+  try { return local.getItem(KNOWN) === "1"; } catch { return false; }
 }
 
-export const hasToken = () => !!token && Date.now() < expires;
+export const hasToken = () => DEMO || (!!token && Date.now() < expires);
 
 /** Leave for Google's sign-in page; the Worker brings the browser back to this site with ?auth=. */
 export function signIn() {
@@ -50,6 +54,7 @@ function setToken(r: { access_token: string; expires_in?: number }) {
 }
 
 async function worker<T>(path: string, body?: unknown): Promise<{ ok: boolean; status: number; data: T }> {
+  if (DEMO) throw new Error(OFF);
   const r = await fetch(`${AUTH}${path}`, {
     method: "POST", credentials: "include", keepalive: path === "/logout",
     // A hung renew must not hold the app on its loading screen.
@@ -78,18 +83,19 @@ export function signOut() {
   token = null;
   expires = 0;
   forgetAccount();
-  try { localStorage.removeItem(KNOWN); } catch { /* storage blocked */ }
+  try { local.removeItem(KNOWN); } catch { /* storage blocked */ }
 }
 
 /** Drop data tied to an account: its sheet copy, drafts and AI keys (remembered ones too). */
 export function forgetAccount() {
   for (const k of ["et.draft", "et.form.bean", "et.form.settings", "et.sheetId", "et.cache"]) {
-    try { localStorage.removeItem(k); } catch { /* storage blocked */ }
+    try { local.removeItem(k); } catch { /* storage blocked */ }
   }
   forgetKeys();
 }
 
 export async function api<T = unknown>(url: string, init: RequestInit = {}, retried = false): Promise<T> {
+  if (DEMO) throw new Error(OFF);
   // Expired: renew through the Worker before giving up on the session.
   if (!hasToken() && !(await resume())) throw new AuthError();
   const r = await fetch(url, {

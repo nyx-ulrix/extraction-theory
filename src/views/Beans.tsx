@@ -10,6 +10,7 @@ import ExportChart from "../components/ExportChart.tsx";
 import { BagToggle, BrewList } from "./History.tsx";
 import { DEFAULT_AXES, axisKey, clamp10, cleanAxes, cleanLayers, cleanTrace, fromSerial, num, parseFlavour, profile, toSerial, type AxisDef, type Flavour } from "../calc.ts";
 import { BEAN_FORM, keepForm, readForm, useApp } from "../ctx.ts";
+import { DEMO } from "../demo.ts";
 import { PROCESSES, ROAST_LEVELS, frozenOn, methodDefs, type Cell, type Rec } from "../schema.ts";
 import { deleteBean, newId, saveBean, saveSettings } from "../store.ts";
 import { Button, Dialog, Field, IconButton, Msg, NumField, Segmented, SelectField, TextField, Toggle } from "../ui.tsx";
@@ -167,7 +168,9 @@ function BeanForm({ bean, onDone, onSaved, notesStart }: { bean: Rec; onDone: ()
           label="Roaster tasting notes" notes={str(f.roaster_notes)} onNotes={set("roaster_notes")}
           value={flav} onChange={setFlav} template={db.settings.axes} start={notesStart}
         />
-        <BagFill onFill={fill} axes={flav.axes} />
+        {DEMO
+          ? <p className="meta">Auto-fill from a bag photo is not available in the demo: it needs your own AI key. Type the details instead.</p>
+          : <BagFill onFill={fill} axes={flav.axes} />}
         <div className="grid-2">
           <TextField label="Bean name" value={str(f.name)} onChange={set("name")} hint="What's on the front of the bag, for example Colombia Huila" />
           <TextField label="Roaster's name for it" value={str(f.product)} onChange={set("product")} hint="For example Halo or Nano" />
@@ -377,8 +380,8 @@ function CoffeePage({ bean, onEdit }: { bean: Rec; onEdit: (notes?: "add" | "edi
       </div>
       <Dialog open={confirm} onClose={() => setConfirm(false)} title={`Delete ${str(bean.name) || "this coffee"}?`}>
         <p>
-          This removes the coffee{brewCount ? ` and its ${brewCount} ${brewCount === 1 ? "brew" : "brews"}` : ""} from your Google Sheet.
-          It cannot be undone here (the sheet's version history still has it).
+          This removes the coffee{brewCount ? ` and its ${brewCount} ${brewCount === 1 ? "brew" : "brews"}` : ""} from {DEMO ? "this demo" : "your Google Sheet"}.
+          It cannot be undone here{DEMO ? "" : " (the sheet's version history still has it)"}.
         </p>
         <div className="row" style={{ justifyContent: "flex-end" }}>
           <Button ghost onClick={() => setConfirm(false)}>Keep</Button>

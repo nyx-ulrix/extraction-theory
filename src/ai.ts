@@ -2,6 +2,7 @@
 // bean form, flavour chart included (each note scored on the chart's axes and given a palette colour),
 // the same way a coffee is filled in by hand. Defaults are each provider's cheapest model.
 import type { AxisDef } from "./calc.ts";
+import { DEMO, local } from "./demo.ts";
 import { PALETTE_NAMES } from "./palette.ts";
 
 export type Provider = "claude" | "openai" | "gemini";
@@ -17,16 +18,16 @@ export const PROVIDERS: { id: Provider; label: string; model: string; keyUrl: st
 const keys = new Map<Provider, string>();
 const stored = (p: Provider) => `et.apikey.${p}`;
 for (const p of PROVIDERS) try {
-  localStorage.removeItem(`et.key.${p.id}`);
-  const k = localStorage.getItem(stored(p.id));
+  local.removeItem(`et.key.${p.id}`);
+  const k = local.getItem(stored(p.id));
   if (k) keys.set(p.id, k);
 } catch { /* storage blocked */ }
 export const getKey = (p: Provider) => keys.get(p) ?? "";
-export const isRemembered = (p: Provider) => { try { return !!localStorage.getItem(stored(p)); } catch { return false; } };
+export const isRemembered = (p: Provider) => { try { return !!local.getItem(stored(p)); } catch { return false; } };
 /** Drops every key from this page and this browser: on sign out and account switch, so nobody uses another's key. */
 export function forgetKeys() {
   keys.clear();
-  for (const p of PROVIDERS) try { localStorage.removeItem(stored(p.id)); } catch { /* storage blocked */ }
+  for (const p of PROVIDERS) try { local.removeItem(stored(p.id)); } catch { /* storage blocked */ }
 }
 /** Sets the key for this page; `remember` also keeps it in this browser's storage (false removes it from there). */
 export function setKey(p: Provider, key: string, remember = false) {
@@ -34,8 +35,8 @@ export function setKey(p: Provider, key: string, remember = false) {
   if (k) keys.set(p, k);
   else keys.delete(p);
   try {
-    if (remember && k) localStorage.setItem(stored(p), k);
-    else localStorage.removeItem(stored(p));
+    if (remember && k) local.setItem(stored(p), k);
+    else local.removeItem(stored(p));
   } catch { /* storage blocked: memory only */ }
 }
 
@@ -118,6 +119,7 @@ const gemini: Call = async (model, key, { system, schema, text: input, images = 
 };
 
 async function ask<T>(provider: Provider, model: string, key: string, req: Req): Promise<T> {
+  if (DEMO) throw new Error("AI is not available in the demo.");
   const m = model || PROVIDERS.find((p) => p.id === provider)!.model;
   const text = await { claude, openai, gemini }[provider](m, key, req);
   try {

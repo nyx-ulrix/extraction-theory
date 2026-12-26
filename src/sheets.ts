@@ -1,3 +1,4 @@
+import { DEMO, local } from "./demo.ts";
 import { api, forgetAccount } from "./google.ts";
 import { DATE_COLS, SHEET_TITLE, TABS, TAB_NAMES, type Cell, type Rec, type Tab } from "./schema.ts";
 
@@ -21,9 +22,9 @@ function remember(id: string) {
     // A different sheet than last time: another Google account signed in (or the old sheet is gone),
     // so the copy and drafts on this device aren't this account's. A failed check of a sheet this account
     // still has can't land here: the lookup keeps the cached id when it lists it.
-    const prev = localStorage.getItem(ID_KEY);
+    const prev = local.getItem(ID_KEY);
     if (prev && prev !== id) forgetAccount();
-    localStorage.setItem(ID_KEY, id);
+    local.setItem(ID_KEY, id);
   } catch { /* storage blocked */ }
 }
 
@@ -32,7 +33,7 @@ type SheetProps = { properties: { sheetId: number; title: Tab } };
 /** Find the app's sheet, or create it with seed rows. */
 export async function findOrCreate(seed: Partial<Record<Tab, Rec[]>>): Promise<string> {
   let cached: string | null = null;
-  try { cached = localStorage.getItem(ID_KEY); } catch { /* storage blocked */ }
+  try { cached = local.getItem(ID_KEY); } catch { /* storage blocked */ }
   if (cached) {
     try {
       const f = await api<{ trashed?: boolean }>(`${DRIVE}/${cached}?fields=id,trashed`);
@@ -158,7 +159,7 @@ async function ensureColumns(id: string, headers: Headers, tab: Tab, keys: strin
 }
 
 export async function append(id: string, headers: Headers, tab: Tab, recs: Rec[]) {
-  if (!recs.length) return;
+  if (DEMO || !recs.length) return; // the demo has no sheet: its data is the app's own copy (writeCache)
   const header = await ensureColumns(id, headers, tab, recs.flatMap(Object.keys));
   await api(`${SHEETS}/${id}/values/${range(tab, "A1")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
     method: "POST",
@@ -174,7 +175,7 @@ export const upsert = (id: string, headers: Headers, tab: Tab, rec: Rec, idKey =
 
 /** upsert for several records: one id-column read and one batch write. */
 export async function upsertMany(id: string, headers: Headers, tab: Tab, recs: Rec[], idKey = "id") {
-  if (!recs.length) return;
+  if (DEMO || !recs.length) return;
   for (const r of recs) if (r[idKey] == null || r[idKey] === "") throw new Error(`${tab} record has no ${idKey}`);
   const header = await ensureColumns(id, headers, tab, recs.flatMap(Object.keys));
   const c = header.indexOf(idKey);
@@ -199,7 +200,7 @@ export async function upsertMany(id: string, headers: Headers, tab: Tab, recs: R
 
 /** Delete every row whose `idKey` cell is one of `ids`. Rows are found fresh, so hand edits can't shift the target. */
 export async function deleteRows(id: string, _headers: Headers, tab: Tab, idKey: string, ids: string[]) {
-  if (!ids.length) return;
+  if (DEMO || !ids.length) return;
   const head = await api<{ values?: Cell[][] }>(`${SHEETS}/${id}/values/${range(tab, "1:1")}`);
   const c = (head.values?.[0] ?? []).map(String).indexOf(idKey);
   if (c < 0) return;

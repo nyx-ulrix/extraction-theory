@@ -5,6 +5,7 @@ import {
 import { fromSerial, num, parseFlavour, toSerial } from "../calc.ts";
 import { DateField } from "../components/DateField.tsx";
 import { useApp } from "../ctx.ts";
+import { local } from "../demo.ts";
 import { isFinished } from "../group.ts";
 import {
   applyRecipe, beanRecipe, buildRecord, DRAFT_KEY, editDraft, espressoStyle, isIced, pastValues, serveOf, toRecipe, emptyDraft, loadFrom, pourTotal, prefill, restoreDraft, str, withF, type Draft, type Up,
@@ -77,7 +78,7 @@ export default function Brew() {
   useEffect(() => {
     // Editing a logged brew never touches the new-brew draft kept on this device.
     if (pending || editing) return;
-    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* storage blocked */ }
+    try { local.setItem(DRAFT_KEY, JSON.stringify(d)); } catch { /* storage blocked */ }
   }, [d, pending]);
 
   const m = methods.find((x) => x.id === d.method) ?? methods[0];
@@ -159,7 +160,7 @@ export default function Brew() {
     const ok = await update((db) => addBrew(db, full, phases), "Brew logged");
     setSaving(false);
     if (!ok) return;
-    try { localStorage.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
+    try { local.removeItem(DRAFT_KEY); } catch { /* storage blocked */ }
     setTried(false);
     // Keep the recipe for the next shot; the verdict starts fresh.
     setD((o) => ({

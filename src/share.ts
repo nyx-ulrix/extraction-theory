@@ -1,5 +1,6 @@
 // Share a coffee and a recommended recipe as a link (and so a QR code). Everything rides in the URL's
 // #fragment, which browsers never send to a server: deflated JSON in base64url. Nothing is stored online.
+import { DEMO } from "./demo.ts";
 import { cleanAxes, cleanLayers, cleanTrace, defuse, num, profile, toSerial } from "./calc.ts";
 import { str, toRecipe, editDraft } from "./brew.ts";
 import { methodDefs, newPhase, TABS, type Phase, type Rec, type Recipe } from "./schema.ts";
@@ -115,7 +116,7 @@ export async function encodeShare(s: Shared): Promise<string> {
   };
   return toB64(await pipe(new TextEncoder().encode(JSON.stringify(wire)), new CompressionStream("deflate-raw")));
 }
-export const shareUrl = (code: string) => `${location.origin}/#s=${code}`;
+export const shareUrl = (code: string) => `${location.origin}/${DEMO ? "?demo" : ""}#s=${code}`;
 
 // A shared code is someone else's data: keep only short plain values under known-looking keys.
 const plain = (v: unknown, max = 300): string | number | boolean | null =>

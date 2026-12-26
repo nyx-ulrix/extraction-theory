@@ -1,7 +1,7 @@
 {
   "beans": [
     {
-      "ref": "chelbesa", "name": "Chelbesa", "product": "Chelbesa #3", "roastery": "Sweet Blossom",
+      "ref": "chelbesa", "name": "Chelbesa", "product": "Chelbesa #3", "roastery": "Sweet Blossom", "dialed": "filter",
       "origin": "Ethiopia, Gedeo", "farm": "Chelbesa washing station", "altitude_low_m": 1900, "altitude_high_m": 2100,
       "variety": "Heirloom", "process": "Natural", "roast_level": "Light", "roast_date": "2026-11-20",
       "roaster_notes": "Fresh mango, strawberry, peach",
@@ -12,8 +12,8 @@
       ] }
     },
     {
-      "ref": "elto", "name": "El Tobar", "product": "El Tobar Gesha", "roastery": "Moonwake",
-      "origin": "Colombia, Huila", "farm": "Finca El Tobar", "altitude_low_m": 1700, "altitude_high_m": 1850,
+      "ref": "elto", "name": "Las Nubes", "product": "Las Nubes Gesha", "roastery": "Paper Lantern", "dialed": "filter",
+      "origin": "Colombia, Huila", "farm": "Finca Las Nubes", "altitude_low_m": 1700, "altitude_high_m": 1850,
       "variety": "Gesha", "process": "Washed", "roast_level": "Light", "roast_date": "2026-11-28",
       "roaster_notes": "Jasmine, bergamot, honey",
       "flavour": { "layers": [
@@ -24,33 +24,44 @@
     },
     {
       "ref": "mofa", "name": "Mofa", "product": "Mofa Anaerobic", "roastery": "Sweet Blossom",
-      "origin": "Kenya, Nyeri", "variety": "SL28, SL34", "process": "Anaerobic natural", "roast_level": "Medium-light",
+      "origin": "Kenya, Nyeri", "variety": "SL28, SL34", "process": "Anaerobic natural", "roast_level": "Medium light",
       "roast_date": "2026-11-12", "roaster_notes": "Blackcurrant, dark chocolate, cola",
       "flavour": { "layers": [
         { "note": "Blackcurrant", "color": "#7A4025", "v": { "sweetness": 6, "aroma": 7, "bitterness": 3, "body": 6, "acidity": 8, "finish": 6 } },
         { "note": "Dark chocolate", "color": "#3F6E8C", "v": { "sweetness": 4, "aroma": 5, "bitterness": 3, "body": 6, "acidity": 2, "finish": 8 } }
       ] }
-    }
+    },
+    {"ref":"night","name":"Night Shift","product":"Night Shift Blend","roastery":"Harbour Lane","origin":"Brazil, Cerrado","variety":"Catuai, Mundo Novo","process":"Natural","roast_level":"Medium dark","roast_date":"2026-11-24","dialed":"espresso","roaster_notes":"Dark chocolate, hazelnut, caramel","flavour":{"layers":[{"note":"Dark chocolate","color":"#4A382B","v":{"sweetness":5,"aroma":5,"bitterness":5,"body":8,"acidity":1,"finish":8}},{"note":"Hazelnut","color":"#8C7056","v":{"sweetness":5,"aroma":6,"bitterness":5,"body":8,"acidity":1,"finish":6}},{"note":"Caramel","color":"#E9AE80","v":{"sweetness":8,"aroma":5,"bitterness":5,"body":8,"acidity":2,"finish":5}}]}},
+    {"ref":"rio","name":"Rio Claro","product":"Rio Claro Honey","roastery":"Paper Lantern","origin":"Costa Rica, Tarrazu","altitude_low_m":1650,"altitude_high_m":1800,"variety":"Caturra","process":"Honey","roast_level":"Medium light","roast_date":"2026-11-18","frozen":true,"frozen_date":"2026-12-02","roaster_notes":"Apricot, brown sugar, orange","flavour":{"layers":[{"note":"Apricot","color":"#E9AE80","v":{"sweetness":7,"aroma":6,"bitterness":2,"body":5,"acidity":5,"finish":5}},{"note":"Brown sugar","color":"#8C7056","v":{"sweetness":9,"aroma":4,"bitterness":2,"body":5,"acidity":1,"finish":6}},{"note":"Orange","color":"#C27040","v":{"sweetness":6,"aroma":7,"bitterness":2,"body":5,"acidity":7,"finish":4}}]}},
+    {"ref":"gunung","name":"Gunung Senja","product":"Gunung Senja","roastery":"Harbour Lane","origin":"Indonesia, Sumatra","altitude_low_m":1300,"altitude_high_m":1500,"variety":"Ateng","process":"Wet hulled","roast_level":"Medium","roast_date":"2026-10-20","finished":true,"roaster_notes":"Cedar, plum, cocoa","flavour":{"layers":[{"note":"Cedar","color":"#8C7056","v":{"sweetness":2,"aroma":7,"bitterness":4,"body":8,"acidity":1,"finish":7}},{"note":"Plum","color":"#6F5070","v":{"sweetness":7,"aroma":5,"bitterness":4,"body":8,"acidity":4,"finish":5}},{"note":"Cocoa","color":"#4A382B","v":{"sweetness":4,"aroma":5,"bitterness":4,"body":8,"acidity":1,"finish":8}}]}}
   ],
   "brews": [
-    { "import_key": "d1", "bean_ref": "chelbesa", "brew_date": "2026-12-01T08:10", "method": "filter", "grind_setting": "24",
+    { "import_key": "d1", "dripper_id": "d-hario-v60", "bean_ref": "chelbesa", "brew_date": "2026-12-01T08:10", "method": "filter", "grind_setting": "24",
       "dose_g": 15, "water_g": 250, "temp_c": 93, "total_s": 175, "tasting_notes": "Mango, a bit thin", "rating": 3, "taste_balance": "sour", "changed": "Finer, 22 clicks",
       "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 45, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 105 }, { "kind": "pour", "n": 3, "start_s": 90, "water_g": 100 } ] },
-    { "import_key": "d2", "bean_ref": "chelbesa", "brew_date": "2026-12-03T08:05", "method": "filter", "grind_setting": "22",
+    { "import_key": "d2", "dialed_in": true, "dripper_id": "d-hario-v60", "bean_ref": "chelbesa", "brew_date": "2026-12-03T08:05", "method": "filter", "grind_setting": "22",
       "dose_g": 15, "water_g": 250, "temp_c": 94, "total_s": 190, "tasting_notes": "Juicy mango, strawberry jam", "rating": 5, "taste_balance": "balanced",
       "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 45, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 105 }, { "kind": "pour", "n": 3, "start_s": 90, "water_g": 100 } ] },
     { "import_key": "d3", "bean_ref": "chelbesa", "brew_date": "2026-12-05T09:00", "method": "espresso", "grind_setting": "8",
       "dose_g": 18, "yield_g": 42, "temp_c": 92, "total_s": 29, "tasting_notes": "Peach, syrupy", "rating": 4, "taste_balance": "balanced" },
-    { "import_key": "d4", "bean_ref": "elto", "brew_date": "2026-12-08T07:45", "method": "filter", "grind_setting": "26",
+    { "import_key": "d4", "dialed_in": true, "dripper_id": "d-hario-v60", "bean_ref": "elto", "brew_date": "2026-12-08T07:45", "method": "filter", "grind_setting": "26",
       "dose_g": 14, "water_g": 230, "temp_c": 95, "total_s": 165, "tasting_notes": "Jasmine, tea-like", "rating": 4, "taste_balance": "balanced",
       "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 40, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 40, "water_g": 95 }, { "kind": "pour", "n": 3, "start_s": 80, "water_g": 95 } ] },
-    { "import_key": "d5", "bean_ref": "elto", "brew_date": "2026-12-10T08:20", "method": "aeropress", "grind_setting": "20",
+    { "import_key": "d5", "bean_ref": "elto", "brew_date": "2026-12-07T08:20", "method": "aeropress", "grind_setting": "20",
       "dose_g": 15, "water_g": 220, "temp_c": 90, "tasting_notes": "Bergamot, honey sweetness", "rating": 4,
       "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 220 }, { "kind": "press", "n": 1, "start_s": 90, "duration_s": 30 } ] },
     { "import_key": "d6", "bean_ref": "mofa", "brew_date": "2026-12-12T08:30", "method": "espresso", "grind_setting": "10",
       "dose_g": 18, "yield_g": 36, "temp_c": 93, "total_s": 31, "tasting_notes": "Blackcurrant, cola, heavy", "rating": 4, "taste_balance": "bitter", "changed": "Coarser, 11" },
     { "import_key": "d7", "bean_ref": "mofa", "brew_date": "2026-12-14T15:00", "method": "ice", "grind_setting": "20",
       "dose_g": 20, "water_g": 180, "ice_g": 120, "temp_c": 94, "total_s": 150, "tasting_notes": "Bright blackcurrant over ice", "rating": 5,
-      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 50, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 130 } ] }
+      "phases": [ { "kind": "pour", "n": 1, "start_s": 0, "water_g": 50, "note": "Bloom" }, { "kind": "pour", "n": 2, "start_s": 45, "water_g": 130 } ] },
+    {"import_key":"d8","bean_ref":"gunung","brew_date":"2026-11-03T08:15","method":"filter","grind_setting":"25","dripper_id":"d-kalita-wave","dose_g":18,"water_g":280,"temp_c":90,"total_s":205,"tasting_notes":"Cedar, a little muddy","rating":3,"taste_balance":"bitter","changed":"Cooler water, 88","phases":[{"kind":"pour","n":1,"start_s":0,"water_g":50,"note":"Bloom"},{"kind":"pour","n":2,"start_s":45,"water_g":110},{"kind":"pour","n":3,"start_s":95,"water_g":120}]},
+    {"import_key":"d9","bean_ref":"gunung","brew_date":"2026-11-09T14:00","method":"coldbrew","grind_setting":"32","dose_g":60,"water_g":600,"temp_c":22,"cb_method":"Immersion","steep_location":"Fridge","steep_h":16,"tasting_notes":"Plum and cocoa, very smooth","rating":4,"taste_balance":"balanced"},
+    {"import_key":"d10","bean_ref":"gunung","brew_date":"2026-11-15T08:05","method":"moka","grind_setting":"15","dose_g":16,"water_g":150,"temp_c":90,"total_s":240,"starting_water":"Preheated","off_heat":"At first sputter","tasting_notes":"Heavy, cocoa finish","rating":4,"taste_balance":"balanced"},
+    {"import_key":"d11","bean_ref":"night","brew_date":"2026-12-02T07:30","method":"espresso","grind_setting":"11","dose_g":18,"yield_g":40,"temp_c":93,"total_s":22,"tasting_notes":"Thin, sharp edge","rating":2,"taste_balance":"sour","changed":"Finer, 9 clicks"},
+    {"import_key":"d12","bean_ref":"night","brew_date":"2026-12-04T07:35","method":"espresso","grind_setting":"9","dose_g":18,"yield_g":38,"temp_c":93,"total_s":27,"tasting_notes":"Hazelnut, better body","rating":4,"taste_balance":"balanced","changed":"Try 36 g out"},
+    {"import_key":"d13","bean_ref":"night","brew_date":"2026-12-09T07:30","method":"espresso","grind_setting":"9","dose_g":18,"yield_g":36,"temp_c":92,"total_s":29,"tasting_notes":"Dark chocolate and caramel","rating":5,"taste_balance":"balanced","dialed_in":true,"serve":"milk","milk_drink":"Flat white","milk_g":130},
+    {"import_key":"d14","bean_ref":"rio","brew_date":"2026-12-06T09:20","method":"filter","grind_setting":"24","dripper_id":"d-origami","dose_g":16,"water_g":256,"temp_c":93,"total_s":180,"tasting_notes":"Apricot, orange zest","rating":4,"taste_balance":"balanced","phases":[{"kind":"pour","n":1,"start_s":0,"water_g":48,"note":"Bloom"},{"kind":"pour","n":2,"start_s":45,"water_g":104},{"kind":"pour","n":3,"start_s":90,"water_g":104}]},
+    {"import_key":"d15","bean_ref":"rio","brew_date":"2026-12-13T09:10","method":"aeropress","grind_setting":"19","dose_g":15,"water_g":210,"temp_c":88,"orientation":"Inverted","tasting_notes":"Brown sugar, round","rating":5,"taste_balance":"balanced","phases":[{"kind":"pour","n":1,"start_s":0,"water_g":210},{"kind":"press","n":1,"start_s":100,"duration_s":30}]}
   ]
 }

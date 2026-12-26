@@ -30,8 +30,18 @@ Then set `VITE_AUTH_URL=http://localhost:8787` in `.env`, and add `http://localh
 
 ### See signed-in screens without an account
 
+- **Demo mode:** open `http://localhost:5180/?demo`. See [Demo mode](#demo-mode).
 - **Playwright:** `scripts/demo/fake.mjs` fakes the Worker, Sheets and Drive, and `scripts/demo/seed.json` is sample data. See [Re-record the screenshots and demo video](#re-record-the-screenshots-and-demo-video).
 - **By hand:** in the dev server, set `et.known=1` and a fake `et.cache` (`{id, headers, beans, gear, fields, brews, phases, settings}`) in local storage, then reload.
+
+## Demo mode
+
+`?demo` in the address (or **Try the demo** on the sign-in screen) runs the app on made-up data, without an account.
+
+- `src/demo.ts` decides once per page load. In the demo its `local` and `session` storage wrappers use `demo.` keys in this tab's session storage, so the demo never reads or writes a signed-in user's copy, drafts or keys. Use them instead of `localStorage` and `sessionStorage` for anything new. Only the theme choice is shared.
+- `demoDb()` in `src/store.ts` runs `scripts/demo/seed.json` through the normal import and moves its dates so the last brew was yesterday. The file is loaded only in the demo.
+- Sheet writes do nothing. The app's own copy of the data is the demo's store, so edits survive a reload. Loading the site without `?demo` in the same tab, or closing the tab, discards them.
+- Simulated: the library and the Google Sheet. Off: Google sign-in, sync and AI bag reading. Calls to the sign-in Worker, Google and the AI providers throw in the demo.
 
 ## Checks
 

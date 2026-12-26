@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { CheckCircle, Funnel, ListBullets, SortAscending, SquaresFour, Target } from "@phosphor-icons/react";
 import { num, parseFlavour, type AxisDef, type Layer } from "../calc.ts";
 import { useApp } from "../ctx.ts";
+import { local } from "../demo.ts";
 import { dialedMethods, groups, isFinished, norm, originKey } from "../group.ts";
 import type { Rec } from "../schema.ts";
 import { Marquee, Segmented, SelectField } from "../ui.tsx";
@@ -54,13 +55,13 @@ function ghost(axes: AxisDef[], id: string): Layer[] {
 
 type Mode = "cards" | "list";
 function savedMode(key: string): Mode {
-  try { return localStorage.getItem(`et.shelf.${key}`) === "list" ? "list" : "cards"; } catch { return "cards"; }
+  try { return local.getItem(`et.shelf.${key}`) === "list" ? "list" : "cards"; } catch { return "cards"; }
 }
 type Sort = "recent" | "name" | "added" | "roasted";
 const SORTS: [Sort, string][] = [["recent", "Brewed"], ["name", "Name"], ["added", "Added"], ["roasted", "Roasted"]];
 function savedSort(key: string): Sort {
   try {
-    const v = localStorage.getItem(`et.shelf.${key}.sort`);
+    const v = local.getItem(`et.shelf.${key}.sort`);
     return SORTS.some(([s]) => s === v) ? (v as Sort) : "recent";
   } catch { return "recent"; }
 }
@@ -70,7 +71,7 @@ export default function Shelf({ beans, storageKey, empty }: { beans: Rec[]; stor
   const [mode, setModeState] = useState<Mode>(() => savedMode(storageKey));
   const setMode = (m: Mode) => {
     setModeState(m);
-    try { localStorage.setItem(`et.shelf.${storageKey}`, m); } catch { /* storage blocked */ }
+    try { local.setItem(`et.shelf.${storageKey}`, m); } catch { /* storage blocked */ }
   };
   const [roaster, setRoaster] = useState("");
   const [origin, setOrigin] = useState("");
@@ -79,7 +80,7 @@ export default function Shelf({ beans, storageKey, empty }: { beans: Rec[]; stor
   const [sort, setSortState] = useState<Sort>(() => savedSort(storageKey));
   const setSort = (s: Sort) => {
     setSortState(s);
-    try { localStorage.setItem(`et.shelf.${storageKey}.sort`, s); } catch { /* storage blocked */ }
+    try { local.setItem(`et.shelf.${storageKey}.sort`, s); } catch { /* storage blocked */ }
   };
   const [panel, setPanel] = useState<"filters" | "sort" | null>(null);
   const toggle = (p: "filters" | "sort") => setPanel(panel === p ? null : p);

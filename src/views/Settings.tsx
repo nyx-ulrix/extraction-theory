@@ -9,6 +9,7 @@ import Fingerprint from "../components/Fingerprint.tsx";
 import Aura from "../components/Aura.tsx";
 import { PROVIDERS, getKey, isRemembered, setKey, type Provider } from "../ai.ts";
 import { SETTINGS_FORM, keepForm, readForm, useApp } from "../ctx.ts";
+import { DEMO, leaveDemo } from "../demo.ts";
 import { signOut } from "../google.ts";
 import { useInstall } from "../install.ts";
 import {
@@ -581,6 +582,11 @@ interface KeyEdit { p: Provider; k: string; remember: boolean }
 
 function Ai({ s, patch, keyEdit, onKey }: { s: S; patch: Patch; keyEdit: KeyEdit | null; onKey: (e: KeyEdit | null) => void }) {
   const p = PROVIDERS.find((x) => x.id === s.ai_provider) ?? PROVIDERS[0];
+  if (DEMO) return (
+    <Section title="Bag photo auto-fill (AI)">
+      <p>Not available in the demo. In the real app it reads photos of a coffee bag to fill the bean form, using your own API key.</p>
+    </Section>
+  );
   return (
     <Section title="Bag photo auto-fill (AI)">
       <p className="muted">Optional. Reads up to two photos of a bag to fill the bean form. Nothing else uses AI; for bulk imports, use the guide in Import.</p>
@@ -659,7 +665,7 @@ function ImportData() {
             <input type="file" accept=".json,application/json,text/plain" className="sr-only"
               onChange={async (e) => { const file = e.target.files?.[0]; if (file) setText(await file.text()); e.target.value = ""; }} />
           </label>
-          <IconButton icon={UploadSimple} label="Import into my sheet" variant="solid" tipAlign="end" disabled={busy || !text.trim()} onClick={run} />
+          <IconButton icon={UploadSimple} label={DEMO ? "Import into the demo" : "Import into my sheet"} variant="solid" tipAlign="end" disabled={busy || !text.trim()} onClick={run} />
         </div>
       </Section>
     </section>
@@ -671,12 +677,14 @@ function Account() {
   const { choice } = useTheme();
   return (
     <Section title="Account" actions={
-      <IconButton icon={SignOut} label="Sign out" onClick={() => { signOut(); location.reload(); }} />
+      <IconButton icon={SignOut} label={DEMO ? "Exit demo" : "Sign out"} onClick={DEMO ? leaveDemo : () => { signOut(); location.reload(); }} />
     }>
-      <p className="meta">Signing out clears this device's copy of your sheet, drafts and AI keys.</p>
-      <a className="row" href={sheetUrl(db.id)} target="_blank" rel="noopener noreferrer">
+      <p className="meta">{DEMO
+        ? "This is the demo: there is no account and no Google Sheet. Leaving it discards your changes."
+        : "Signing out clears this device's copy of your sheet, drafts and AI keys."}</p>
+      {!DEMO && <a className="row" href={sheetUrl(db.id)} target="_blank" rel="noopener noreferrer">
         <Table size={20} aria-hidden />Open your Google Sheet
-      </a>
+      </a>}
       <Segmented label="Theme" value={choice} onChange={setTheme}
         options={[["system", "System"], ["light", "Light"], ["dark", "Dark"]]} />
       <InstallApp />

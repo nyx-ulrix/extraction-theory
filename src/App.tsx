@@ -2,9 +2,10 @@ import { Scan, ShareCoffee, SharedCoffee } from "./views/Share.tsx";
 import { codeFrom } from "./share.ts";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ArrowClockwise, Books, Coffee, GearSix, GoogleLogo, House, Moon, SignIn, Sun, Table, X, type Icon,
+  ArrowClockwise, ArrowRight, Books, Coffee, GearSix, GoogleLogo, House, Moon, SignIn, SignOut, Sun, Table, X, type Icon,
 } from "@phosphor-icons/react";
 import { Ctx, type AppCtx, type View } from "./ctx.ts";
+import { DEMO, enterDemo, leaveDemo, local, session } from "./demo.ts";
 import { AuthError, forgetAccount, hadSession, hasToken, resume, returned, signIn } from "./google.ts";
 import { sheetUrl } from "./sheets.ts";
 import { loadDb, type Db } from "./store.ts";
@@ -74,13 +75,13 @@ const NAV: [View, string, Icon][] = [
 const VIEW_KEY = "et.view";
 const INCOMING = "et.incoming";
 function pendingShare(): string | null {
-  try { return sessionStorage.getItem(INCOMING); } catch { return null; }
+  try { return session.getItem(INCOMING); } catch { return null; }
 }
 // The page this tab was on, so a reload or a trip to Google's sign-in page comes back to it (a Settings
 // section or a bean's form, say). Not the brew form's arg: that is a one-time prefill, and the brew draft has its own.
 function initialPage(): { v: View; a?: string } {
   try {
-    const p = JSON.parse(sessionStorage.getItem(VIEW_KEY) ?? "null") as { v?: string; a?: unknown } | null;
+    const p = JSON.parse(session.getItem(VIEW_KEY) ?? "null") as { v?: string; a?: unknown } | null;
     if (p && NAV.some(([n]) => n === p.v)) return { v: p.v as View, a: p.v !== "brew" && typeof p.a === "string" ? p.a : undefined };
   } catch { /* storage blocked or an older plain value */ }
   return { v: "home" };
@@ -115,18 +116,18 @@ function ThemeButton() {
 const CACHE = "et.cache";
 function readCache(): Db | null {
   try {
-    const d = JSON.parse(localStorage.getItem(CACHE) ?? "null") as Db | null;
+    const d = JSON.parse(local.getItem(CACHE) ?? "null") as Db | null;
     if (!d?.id || !Array.isArray(d.beans) || !Array.isArray(d.brews) || !d.settings) return null;
     // A copy saved by an older version may lack newer settings: fill them with defaults.
     return { ...d, settings: { ...DEFAULT_SETTINGS, ...d.settings } };
   } catch { return null; }
 }
 function writeCache(d: Db) {
-  try { localStorage.setItem(CACHE, JSON.stringify(d)); } catch { /* storage full or blocked: next start loads from the sheet */ }
+  try { local.setItem(CACHE, JSON.stringify(d)); } catch { /* storage full or blocked: next start loads from the sheet */ }
 }
 
 export default function App() {
-  const [phase, setPhase] = useState<"out" | "loading" | "error" | "in">("out");
+  const [phase, setPhase] = useState<"out" | "loading" | "error" | "in">(DEMO ? "loading" : "out");
   const [signing, setSigning] = useState(false);
   const [err, setErr] = useState("");
   const [db, setDb] = useState<Db | null>(null);
@@ -201,11 +202,17 @@ export default function App() {
   // sheet in the background while the token is valid, or after the next tap renews it.
   const [authed, setAuthed] = useState(hasToken);
   useEffect(() => {
+    if (DEMO) {
+      const kept = readCache(); // this tab's demo, changes included, after a reload
+      if (!kept) return void load();
+      setData(kept);
+      return setPhase("in");
+    }
     // Back from Google's sign-in page: the Worker now holds the session, so renew from it like a known device.
     const known = hadSession() || returned === "ok";
     // Not the saved copy right after sign-in: it may have been another Google account's. Dropped, not
     // just skipped, so a load that fails now can't bring it back on the next open.
-    if (returned === "ok") try { localStorage.removeItem(CACHE); } catch { /* storage blocked */ }
+    if (returned === "ok") try { local.removeItem(CACHE); } catch { /* storage blocked */ }
     const cached = known && returned !== "ok" ? readCache() : null;
     if (cached) {
       dbRef.current = cached;
@@ -311,7 +318,7 @@ export default function App() {
       const depth = ((window.history.state as { depth?: number } | null)?.depth ?? 0) + 1;
       window.history.pushState({ v, a, depth }, "");
     }
-    try { sessionStorage.setItem(VIEW_KEY, JSON.stringify({ v, a })); } catch { /* storage blocked */ }
+    try { session.setItem(VIEW_KEY, JSON.stringify({ v, a })); } catch { /* storage blocked */ }
   }, []);
   // Same view and arg keeps the page mounted, so nothing is lost and no need to ask.
   const go = useCallback((v: View, a?: string) => {
@@ -345,7 +352,7 @@ export default function App() {
     const take = () => {
       const code = location.hash.length > 3 ? codeFrom(location.hash) : null;
       if (!code) return;
-      try { sessionStorage.setItem(INCOMING, code); } catch { /* storage blocked */ }
+      try { session.setItem(INCOMING, code); } catch { /* storage blocked */ }
       history.replaceState(history.state?.v ? history.state : here.current, "", location.pathname + location.search);
       setIncoming(code);
     };
@@ -355,7 +362,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     if (!db || !incoming) return;
-    try { sessionStorage.removeItem(INCOMING); } catch { /* storage blocked */ }
+    try { session.removeItem(INCOMING); } catch { /* storage blocked */ }
     setIncoming(null);
     navigate("shared", incoming);
   }, [db, incoming, navigate]);
@@ -383,8 +390,9 @@ export default function App() {
           <div className="stack-lg">
             <Brand big />
             <p className="lede">Log every brew and get to a cup you like, faster. Your data lives in your own Google Sheet.</p>
-            <div>
+            <div className="row">
               <Button icon={GoogleLogo} onClick={start} disabled={signing}>{hadSession() ? "Continue with Google" : "Sign in with Google"}</Button>
+              <Button ghost icon={ArrowRight} onClick={enterDemo}>Try the demo</Button>
             </div>
             {err && <Msg kind="error">{err}</Msg>}
             <nav className="row legal" aria-label="Legal">
@@ -398,7 +406,7 @@ export default function App() {
     );
   }
 
-  const head = (
+  const head = (<>
     <header className="app-head">
       <div className="wrap">
         <Brand />
@@ -413,10 +421,18 @@ export default function App() {
         )}
         <span className="spacer" />
         <ThemeButton />
-        {db && <IconLink href={sheetUrl(db.id)} icon={Table} label="Open Google Sheet" tipAlign="end" />}
+        {db && !DEMO && <IconLink href={sheetUrl(db.id)} icon={Table} label="Open Google Sheet" tipAlign="end" />}
       </div>
     </header>
-  );
+    {DEMO && (
+      <aside className="demo-bar" aria-label="Demo">
+        <div className="wrap">
+          <p>Demo with made-up coffees, kept in this tab. No Google Sheet or AI.</p>
+          <Button ghost icon={SignOut} onClick={leaveDemo}>Exit demo</Button>
+        </div>
+      </aside>
+    )}
+  </>);
 
   if (!ctx) {
     return (
@@ -483,6 +499,11 @@ export default function App() {
 const CSS = `
 .app-head { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--border-soft); }
 .app-head > .wrap { height: var(--nav-h); display: flex; align-items: center; gap: 8px; }
+.demo-bar { background: var(--surface); border-bottom: 1px solid var(--border-soft); font-size: 12px; }
+.demo-bar > .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 8px; padding-bottom: 8px; }
+.demo-bar p { margin: 0; color: var(--text-strong); }
+.demo-bar .btn { flex: none; }
+@media (max-width: 479px) { .demo-bar .btn { padding: 0 12px; letter-spacing: 0.06em; } }
 .brand { display: flex; align-items: center; gap: 10px; margin-right: 16px; }
 .wordmark { font: 700 16px/1 var(--mono); letter-spacing: 0.02em; color: var(--text-strong); white-space: nowrap; }
 .brand.big .wordmark { font-size: 28px; }

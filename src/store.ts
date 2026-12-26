@@ -1,8 +1,9 @@
 import { DEFAULT_AXES, OLD_DEFAULT_COLOURS, cleanAxes, cleanLayers, cleanTrace, defuse, num, profile, toSerial, type AxisDef } from "./calc.ts";
 import {
-  DEFAULT_FIELDS, DEFAULT_GEAR, DEFAULT_SETTINGS,
+  DEFAULT_FIELDS, DEFAULT_GEAR, DEFAULT_SETTINGS, TABS, TAB_NAMES,
   type Gear, type MethodField, type Phase, type Rec, type Settings,
 } from "./schema.ts";
+import { DEMO } from "./demo.ts";
 import * as sh from "./sheets.ts";
 import { defaultGrinder } from "./brew.ts";
 
@@ -113,7 +114,7 @@ const SEED = {
 // account, or run the one-off upgrades below twice.
 // ponytail: per tab only; two tabs on a brand-new account can still make two sheets (the oldest wins).
 let loading: Promise<Db> | null = null;
-export const loadDb = () => (loading ??= readDb().finally(() => { loading = null; }));
+export const loadDb = () => (loading ??= (DEMO ? demoDb() : readDb()).finally(() => { loading = null; }));
 
 async function readDb(): Promise<Db> {
   const id = await sh.findOrCreate(SEED);
@@ -163,6 +164,26 @@ async function readDb(): Promise<Db> {
     brews: rows.Brews.filter((b) => b.id),
     phases: rows.Phases.map(toPhase).filter((p) => p.brew_id),
     settings,
+  };
+}
+
+/** The demo's library: the sample file put through the normal import, its dates moved so the last brew was yesterday. */
+async function demoDb(): Promise<Db> {
+  const { default: sample } = await import("../scripts/demo/seed.json");
+  const { db } = await importData({
+    id: "demo",
+    headers: Object.fromEntries(TAB_NAMES.map((t) => [t, [...TABS[t]]])) as sh.Headers,
+    beans: [], gear: DEFAULT_GEAR, fields: DEFAULT_FIELDS, brews: [], phases: [],
+    settings: { ...structuredClone(DEFAULT_SETTINGS), my_grinders: ["g-comandante-c40-mk4"] },
+  }, sample);
+  const days = Math.floor(toSerial(new Date())) - 1 - Math.floor(Math.max(...db.brews.map((b) => num(b.brew_date) ?? 0)));
+  const move = (r: Rec): Rec => ({
+    ...r, ...Object.fromEntries(["brew_date", "roast_date", "frozen_date"].filter((k) => num(r[k]) != null).map((k) => [k, num(r[k])! + days])),
+  });
+  return {
+    ...db,
+    beans: db.beans.map(move).map((b) => ({ ...b, created: (num(b.roast_date) ?? 0) + 3 })),
+    brews: db.brews.map(move).map((b) => ({ ...b, created: b.brew_date })),
   };
 }
 

@@ -6,6 +6,7 @@ import font400 from "@fontsource/space-mono/files/space-mono-latin-400-normal.wo
 import font700 from "@fontsource/space-mono/files/space-mono-latin-700-normal.woff2?url";
 import { fmtTime, fromSerial, num, type Flavour } from "../calc.ts";
 import { useApp } from "../ctx.ts";
+import { local } from "../demo.ts";
 import { ink } from "../palette.ts";
 import { bodyLabel, methodDefs, type Rec } from "../schema.ts";
 import { Button, Dialog, Segmented, SelectField, Toggle } from "../ui.tsx";
@@ -64,7 +65,7 @@ export async function svgToPng(svg: string): Promise<Blob> {
 
 const PREFS = "et.export";
 function savedPrefs(): Partial<Opts> {
-  try { return JSON.parse(localStorage.getItem(PREFS) ?? "{}") as Partial<Opts>; } catch { return {}; }
+  try { return JSON.parse(local.getItem(PREFS) ?? "{}") as Partial<Opts>; } catch { return {}; }
 }
 
 interface Opts {
@@ -85,7 +86,7 @@ export default function ExportChart({ bean, fl, open, onClose }: { bean: Rec; fl
   }));
   const set = (p: Partial<Opts>) => setO((x) => {
     const next = { ...x, ...p };
-    try { const { brewId: _skip, ...keep } = next; localStorage.setItem(PREFS, JSON.stringify(keep)); } catch { /* storage blocked */ }
+    try { const { brewId: _skip, ...keep } = next; local.setItem(PREFS, JSON.stringify(keep)); } catch { /* storage blocked */ }
     return next;
   });
   const chartRef = useRef<HTMLDivElement>(null);
